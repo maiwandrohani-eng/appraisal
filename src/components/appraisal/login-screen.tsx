@@ -65,6 +65,11 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
   const [newPw, setNewPw] = useState('')
   const [newPw2, setNewPw2] = useState('')
   const [info, setInfo] = useState<string | null>(null)
+  // The demo-accounts panel only appears when the server runs in demo mode.
+  const [demoMode, setDemoMode] = useState(false)
+  useEffect(() => {
+    api<{ demoMode: boolean }>('/api/config').then((c) => setDemoMode(c.demoMode)).catch(() => setDemoMode(false))
+  }, [])
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -295,6 +300,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
             </CardContent>
           </Card>
 
+          {demoMode && (
           <Card className="border-white/15 bg-white/10 text-slate-100 backdrop-blur">
             <CardContent className="p-5">
               <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-200">
@@ -337,6 +343,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
               </p>
             </CardContent>
           </Card>
+          )}
         </div>
       </div>
     </div>
