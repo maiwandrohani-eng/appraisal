@@ -21,13 +21,16 @@ const UNACTIVATED_EMAILS = ['rana.haddad@inara-demo.org']
 // is created from ADMIN_EMAIL / ADMIN_PASSWORD instead.
 export const DEMO_MODE = process.env.SEED_DEMO_DATA === 'true'
 
-let adminChecked = false
+// Settings typed with quotes in a hosting dashboard keep the quotes; strip them.
+const unquote = (v: string | undefined) => (v ?? '').trim().replace(/^(["'])(.*)\1$/, '$2')
+
+// Checked on every sign-in (one indexed query) — not cached, so it still works
+// after the database is cleared while servers are running.
 async function ensureBootstrapAdmin(): Promise<void> {
-  if (adminChecked) return
   const existing = await db.user.findFirst({ where: { role: 'ADMIN' }, select: { id: true } })
   if (!existing) {
-    const email = (process.env.ADMIN_EMAIL ?? '').trim().toLowerCase()
-    const password = process.env.ADMIN_PASSWORD ?? ''
+    const email = unquote(process.env.ADMIN_EMAIL).toLowerCase()
+    const password = unquote(process.env.ADMIN_PASSWORD)
     if (!email || password.length < 10) {
       console.warn('[setup] No administrator yet: set ADMIN_EMAIL and ADMIN_PASSWORD (10+ characters) to create one.')
       return
@@ -35,7 +38,6 @@ async function ensureBootstrapAdmin(): Promise<void> {
     await db.user.create({ data: { email, passwordHash: hashPassword(password), role: 'ADMIN' } })
     console.log(`[setup] Created the first administrator account: ${email}`)
   }
-  adminChecked = true
 }
 
 export async function ensureSeeded(): Promise<void> {

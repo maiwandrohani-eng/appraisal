@@ -11,10 +11,12 @@ export async function GET() {
   const env = Object.fromEntries(required.map((k) => [k, !!process.env[k]]))
   const authSecretOk = (process.env.AUTH_SECRET ?? '').length >= 32
   let database: string
+  let adminAccountExists: boolean | null = null
   try {
     await db.$queryRaw`SELECT 1`
     const tables = await db.employee.count().then(() => 'ok').catch(() => 'tables missing')
     database = tables
+    adminAccountExists = (await db.user.count({ where: { role: 'ADMIN' } })) > 0
   } catch (err) {
     const e = err as { code?: string; errorCode?: string; name?: string; message?: string }
     // Only the error type/code — messages can contain connection details.
@@ -31,6 +33,7 @@ export async function GET() {
       // Production setup (presence only): first admin and the HR reset password
       adminConfigured: !!process.env.ADMIN_EMAIL && (process.env.ADMIN_PASSWORD ?? '').length >= 10,
       defaultPasswordSet: !!process.env.DEFAULT_EMPLOYEE_PASSWORD,
+      adminAccountExists,
     },
     { status: ok ? 200 : 503 }
   )
