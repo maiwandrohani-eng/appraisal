@@ -73,10 +73,16 @@ export async function GET(request: Request) {
   const team = cycles.flatMap((c) =>
     me.supervisees.map((s) => {
       const plan = planOf(s.id, c.id)
+      const dto = plan ? planDTO(plan) : null
+      const hasPrivateDraftGoals = plan?.status === 'DRAFT' && parsePlannedGoals(plan.goals).some((g) => g.addedBy !== 'SUPERVISOR')
+      // An unsubmitted draft stays private to the employee, except the goals
+      // the supervisor added.
+      if (dto && dto.status === 'DRAFT') dto.goals = dto.goals.filter((g) => g.addedBy === 'SUPERVISOR')
       return {
         cycle: cycleDTO(c),
         employee: { id: s.id, fullName: s.fullName, position: s.position },
-        plan: plan ? planDTO(plan) : null,
+        plan: dto,
+        hasPrivateDraftGoals,
         appraisalStatus: appraisalStatus(s.id, c.id),
       }
     })
@@ -113,17 +119,25 @@ export async function POST(request: Request) {
   if (appraisal) return NextResponse.json({ error: 'Your appraisal for this cycle is already submitted.' }, { status: 409 })
 
   if (!Array.isArray(body.goals)) return NextResponse.json({ error: 'Goals are required.' }, { status: 400 })
-  if (body.goals.length > 10) return NextResponse.json({ error: 'A maximum of 10 goals is supported.' }, { status: 400 })
-  const goals: PlannedGoal[] = (body.goals as Record<string, unknown>[]).map((g, i) => ({
-    id: String(g?.id ?? `g${i + 1}`),
-    description: String(g?.description ?? '').trim(),
-    measurement: String(g?.measurement ?? '').trim(),
-  }))
+  // Goals the supervisor added are kept exactly as stored — the employee can't
+  // change or remove them; the employee's own goals come from the request.
+  const supervisorGoals = parsePlannedGoals(existing?.goals).filter((g) => g.addedBy === 'SUPERVISOR')
+  const lockedIds = new Set(supervisorGoals.map((g) => g.id))
+  const ownGoals: PlannedGoal[] = (body.goals as Record<string, unknown>[])
+    .filter((g) => !lockedIds.has(String(g?.id)) && g?.addedBy !== 'SUPERVISOR')
+    .map((g, i) => ({
+      id: String(g?.id ?? `e${Date.now()}${i}`),
+      description: String(g?.description ?? '').trim(),
+      measurement: String(g?.measurement ?? '').trim(),
+    }))
+  const goals: PlannedGoal[] = [...supervisorGoals, ...ownGoals]
+  if (goals.length > 10) return NextResponse.json({ error: 'A maximum of 10 goals is supported.' }, { status: 400 })
 
   if (submit) {
     if (goals.length === 0)
       return NextResponse.json({ error: 'Please add at least one goal before submitting.' }, { status: 400 })
     for (const [i, g] of goals.entries()) {
+      if (g.addedBy === 'SUPERVISOR') continue
       if (g.description.length < 10)
         return NextResponse.json({ error: `Goal ${i + 1}: please describe the goal (at least 10 characters).` }, { status: 400 })
       if (g.measurement.length < 5)

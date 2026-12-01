@@ -125,7 +125,14 @@ export const ALL_ITEMS = FORM_SECTIONS.flatMap((s) => s.items)
 export type Ratings = Record<string, number> // itemKey (q1…n3) -> 1..5
 export type SectionComments = Record<string, string> // sectionKey -> "Your comments"
 // A goal as planned at the start of a cycle (before it is assessed).
-export type PlannedGoal = { id: string; description: string; measurement: string }
+export type PlannedGoal = {
+  id: string
+  description: string
+  measurement: string
+  // Set when the supervisor added the goal: only the supervisor can change it.
+  addedBy?: 'SUPERVISOR'
+  addedByName?: string
+}
 
 export const GOAL_STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft',

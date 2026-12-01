@@ -32,7 +32,7 @@ const PROGRESS: Record<string, { label: string; cls: string }> = {
 }
 
 type MineEntry = { cycle: CycleDTO; plan: Plan | null; appraisalStatus: string | null }
-type TeamEntry = MineEntry & { employee: { id: string; fullName: string; position: string } }
+type TeamEntry = MineEntry & { employee: { id: string; fullName: string; position: string }; hasPrivateDraftGoals?: boolean }
 type GoalPlansData = { supervisorName: string | null; mine: MineEntry[]; team: TeamEntry[]; awaitingMyApproval: number }
 
 const shortLabel = (c: CycleDTO) => c.label.split(' · ')[0]
@@ -146,7 +146,10 @@ function MyPlanCard({ entry, onChanged }: { entry: MineEntry; onChanged: () => v
   const { cycle, plan } = entry
   const locked = entry.appraisalStatus != null && entry.appraisalStatus !== 'DRAFT'
   const editable = !locked && (!plan || plan.status === 'DRAFT' || plan.status === 'RETURNED')
-  const [goals, setGoals] = useState<PlannedGoal[]>(plan && plan.goals.length > 0 ? plan.goals : [blankGoal()])
+  const supervisorGoals = (plan?.goals ?? []).filter((g) => g.addedBy === 'SUPERVISOR')
+  const [goals, setGoals] = useState<PlannedGoal[]>(plan && plan.goals.some((g) => g.addedBy !== 'SUPERVISOR')
+    ? plan.goals.filter((g) => g.addedBy !== 'SUPERVISOR')
+    : [blankGoal()])
   const [busy, setBusy] = useState(false)
 
   const valid = goals.length > 0 && goals.every((g) => g.description.trim().length >= 10 && g.measurement.trim().length >= 5)
@@ -206,6 +209,12 @@ function MyPlanCard({ entry, onChanged }: { entry: MineEntry; onChanged: () => v
 
         {editable && (
           <>
+            {supervisorGoals.length > 0 && (
+              <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3">
+                <p className="text-sm font-semibold text-sky-950">Goals set by your supervisor (locked)</p>
+                <GoalList goals={supervisorGoals} />
+              </div>
+            )}
             <p className="text-sm text-muted-foreground">
               Set the key accomplishments expected for {shortLabel(cycle)} and how each will be measured (deadlines, financial results,
               project deliverables…).
@@ -281,8 +290,29 @@ function TeamPlanCard({ entry, onChanged }: { entry: TeamEntry; onChanged: () =>
   const { toast } = useToast()
   const { cycle, plan, employee } = entry
   const [comment, setComment] = useState('')
+  const [description, setDescription] = useState('')
+  const [measurement, setMeasurement] = useState('')
   const [busy, setBusy] = useState(false)
   const awaiting = plan?.status === 'SUBMITTED'
+  const canAdd = plan?.status !== 'APPROVED' && (entry.appraisalStatus == null || entry.appraisalStatus === 'DRAFT')
+  const canDirectApprove = plan?.status === 'DRAFT' && !entry.hasPrivateDraftGoals && plan.goals.length > 0 && plan.goals.every((goal) => goal.addedBy === 'SUPERVISOR')
+
+  async function editGoal(action: 'add' | 'remove', goalId?: string) {
+    setBusy(true)
+    try {
+      await api('/api/goal-plans/team', { method: 'POST', body: JSON.stringify({
+        employeeId: employee.id, cycleId: cycle.id, action, description, measurement, goalId,
+      }) })
+      toast({ title: action === 'add' ? `Goal added to ${employee.fullName}'s plan` : 'Goal removed' })
+      setDescription('')
+      setMeasurement('')
+      onChanged()
+    } catch (err) {
+      toast({ title: 'Could not update the goal plan', description: (err as Error).message, variant: 'destructive' })
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function decide(action: 'approve' | 'return') {
     setBusy(true)
@@ -314,7 +344,30 @@ function TeamPlanCard({ entry, onChanged }: { entry: TeamEntry; onChanged: () =>
           <GoalPlanBadge status={plan?.status ?? null} />
         </div>
 
-        {plan && plan.status !== 'DRAFT' && plan.goals.length > 0 && <GoalList goals={plan.goals} />}
+        {plan && plan.goals.length > 0 && (
+          <div className="space-y-2">
+            <GoalList goals={plan.goals} />
+            {canAdd && plan.goals.filter((goal) => goal.addedBy === 'SUPERVISOR').map((goal) => (
+              <div key={goal.id} className="flex justify-end">
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => editGoal('remove', goal.id)}>
+                  <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove supervisor goal
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+        {canAdd && (
+          <div className="space-y-2 rounded-lg border border-dashed p-3">
+            <p className="text-sm font-semibold">Add a goal for {employee.fullName}</p>
+            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Goal description (at least 10 characters)" />
+            <Input value={measurement} onChange={(e) => setMeasurement(e.target.value)} placeholder="How it will be measured (at least 5 characters)" />
+            <div className="flex justify-end">
+              <Button size="sm" variant="outline" disabled={busy || description.trim().length < 10 || measurement.trim().length < 5 || (plan?.goals.length ?? 0) >= 10} onClick={() => editGoal('add')}>
+                <Plus className="mr-1 h-4 w-4" /> Add goal
+              </Button>
+            </div>
+          </div>
+        )}
         {plan?.status === 'APPROVED' && <CheckIns plan={plan} canPost={cycle.status !== 'CLOSED'} role="SUPERVISOR" onChanged={onChanged} />}
         {plan?.status === 'RETURNED' && plan.supervisorComment && (
           <p className="text-xs text-muted-foreground">Your comment: {plan.supervisorComment}</p>
@@ -322,23 +375,30 @@ function TeamPlanCard({ entry, onChanged }: { entry: TeamEntry; onChanged: () =>
         {(!plan || plan.status === 'DRAFT') && (
           <p className="text-xs text-muted-foreground">Not submitted yet.</p>
         )}
+        {entry.hasPrivateDraftGoals && (
+          <p className="text-xs text-muted-foreground">
+            {employee.fullName} has saved personal goals that are still private. They can submit the plan for your review.
+          </p>
+        )}
 
-        {awaiting && (
+        {(awaiting || canDirectApprove) && (
           <div className="space-y-2 rounded-lg bg-muted/40 p-3">
-            <Label htmlFor={`c-${plan!.id}`} className="text-xs">
+            <Label htmlFor={`c-${plan?.id ?? employee.id}`} className="text-xs">
               Comment (required when returning)
             </Label>
             <Textarea
-              id={`c-${plan!.id}`}
+              id={`c-${plan?.id ?? employee.id}`}
               rows={2}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="e.g. Make goal 2 measurable — add a target number and a deadline."
             />
             <div className="flex justify-end gap-2">
-              <Button size="sm" variant="outline" disabled={busy || !comment.trim()} onClick={() => decide('return')}>
-                <Undo2 className="mr-1.5 h-3.5 w-3.5" /> Return for changes
-              </Button>
+              {awaiting && (
+                <Button size="sm" variant="outline" disabled={busy || !comment.trim()} onClick={() => decide('return')}>
+                  <Undo2 className="mr-1.5 h-3.5 w-3.5" /> Return for changes
+                </Button>
+              )}
               <Button size="sm" disabled={busy} onClick={() => decide('approve')}>
                 <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> Approve goals
               </Button>
