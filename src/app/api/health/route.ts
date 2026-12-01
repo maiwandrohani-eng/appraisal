@@ -22,7 +22,16 @@ export async function GET() {
   }
   const ok = Object.values(env).every(Boolean) && authSecretOk && database === 'ok'
   return NextResponse.json(
-    { ok, env, authSecretLongEnough: authSecretOk, database, demoMode: process.env.SEED_DEMO_DATA === 'true' },
+    {
+      ok,
+      env,
+      authSecretLongEnough: authSecretOk,
+      database,
+      demoMode: process.env.SEED_DEMO_DATA === 'true',
+      // Production setup (presence only): first admin and the HR reset password
+      adminConfigured: !!process.env.ADMIN_EMAIL && (process.env.ADMIN_PASSWORD ?? '').length >= 10,
+      defaultPasswordSet: !!process.env.DEFAULT_EMPLOYEE_PASSWORD,
+    },
     { status: ok ? 200 : 503 }
   )
 }
