@@ -15,8 +15,32 @@ import { DEFAULT_EMPLOYEE_PASSWORD, hashPassword } from '@/lib/auth'
 const ADMIN_EMAIL = 'admin@inara-demo.org'
 const UNACTIVATED_EMAILS = ['rana.haddad@inara-demo.org']
 
+// Demo mode (SEED_DEMO_DATA=true): an empty database is filled with the demo
+// organization and the admin can reset it. In production (the default) the
+// database is never filled or wiped automatically — the first administrator
+// is created from ADMIN_EMAIL / ADMIN_PASSWORD instead.
+export const DEMO_MODE = process.env.SEED_DEMO_DATA === 'true'
+
+let adminChecked = false
+async function ensureBootstrapAdmin(): Promise<void> {
+  if (adminChecked) return
+  const existing = await db.user.findFirst({ where: { role: 'ADMIN' }, select: { id: true } })
+  if (!existing) {
+    const email = (process.env.ADMIN_EMAIL ?? '').trim().toLowerCase()
+    const password = process.env.ADMIN_PASSWORD ?? ''
+    if (!email || password.length < 10) {
+      console.warn('[setup] No administrator yet: set ADMIN_EMAIL and ADMIN_PASSWORD (10+ characters) to create one.')
+      return
+    }
+    await db.user.create({ data: { email, passwordHash: hashPassword(password), role: 'ADMIN' } })
+    console.log(`[setup] Created the first administrator account: ${email}`)
+  }
+  adminChecked = true
+}
+
 export async function ensureSeeded(): Promise<void> {
-  // Fast path: demo data and accounts are present. Cheap SQLite checks so the
+  if (!DEMO_MODE) return ensureBootstrapAdmin()
+  // Fast path: demo data and accounts are present. Cheap checks so the
   // app also recovers when the database was wiped from outside.
   const count = await db.employee.count()
   if (count > 0) {
@@ -30,6 +54,7 @@ export async function ensureSeeded(): Promise<void> {
 
 // Wipe everything and rebuild the pristine demo organization (admin reset).
 export async function reseedAll(): Promise<void> {
+  if (!DEMO_MODE) throw new Error('Demo reset is disabled (SEED_DEMO_DATA is not true).')
   await db.review.deleteMany()
   await db.appraisal.deleteMany()
   await db.goalPlan.deleteMany()

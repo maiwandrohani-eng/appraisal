@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getCeo, getMinTenureDays, setCeo, setSetting } from '@/lib/settings'
 import { audit } from '@/lib/audit'
+import { DEMO_MODE } from '@/lib/seed'
 import { isResponse, requireAdmin, requireSession } from '@/lib/auth'
 
 // GET /api/settings — organization settings (any signed-in user).
 export async function GET(request: Request) {
   const session = await requireSession(request)
   if (isResponse(session)) return session
-  return NextResponse.json({ ceo: await getCeo(), minTenureDays: await getMinTenureDays(), smtpConfigured: !!process.env.SMTP_HOST })
+  return NextResponse.json({ ceo: await getCeo(), minTenureDays: await getMinTenureDays(), smtpConfigured: !!process.env.SMTP_HOST, demoMode: DEMO_MODE })
 }
 
 // PUT /api/settings { ceoEmployeeId } — the administrator chooses the CEO

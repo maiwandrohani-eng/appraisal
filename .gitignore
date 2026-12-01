@@ -14,9 +14,9 @@ next-env.d.ts
 # Data: the database, backups and anything with staff information
 db/*.db
 db/*.db-journal
-backups/
-upload/
-tool-results/
+/backups/
+/upload/
+/tool-results/
 
 # Logs & OS files
 *.log

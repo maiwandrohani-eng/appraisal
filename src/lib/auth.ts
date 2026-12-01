@@ -13,14 +13,16 @@ import { employeeDTO } from '@/lib/serialize'
 // In production a real secret is required — the code is public, so the demo
 // fallback would let anyone forge sessions. Generate one with:
 //   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
-const SECRET = (() => {
+// Checked when a token is signed or verified (not at import, so building the
+// app does not need the secret).
+function authSecret(): string {
   const secret = process.env.AUTH_SECRET
   if (secret && secret.length >= 32) return secret
   if (process.env.NODE_ENV === 'production') {
     throw new Error('AUTH_SECRET must be set to a random value of at least 32 characters in production.')
   }
   return 'inara-360-demo-secret-key'
-})()
+}
 
 export type Role = 'EMPLOYEE' | 'HR' | 'ADMIN'
 
@@ -58,14 +60,14 @@ export const DEFAULT_EMPLOYEE_PASSWORD = process.env.DEFAULT_EMPLOYEE_PASSWORD |
 // ------------------------------------------------------------
 export function signToken(userId: string): string {
   const payload = Buffer.from(JSON.stringify({ uid: userId, iat: Date.now() })).toString('base64url')
-  const sig = createHmac('sha256', SECRET).update(payload).digest('base64url')
+  const sig = createHmac('sha256', authSecret()).update(payload).digest('base64url')
   return `${payload}.${sig}`
 }
 
 export function verifyToken(token: string): string | null {
   const [payload, sig] = String(token ?? '').split('.')
   if (!payload || !sig) return null
-  const expected = createHmac('sha256', SECRET).update(payload).digest('base64url')
+  const expected = createHmac('sha256', authSecret()).update(payload).digest('base64url')
   const a = Buffer.from(sig)
   const b = Buffer.from(expected)
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null

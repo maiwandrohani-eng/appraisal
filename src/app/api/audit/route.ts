@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const entries = await db.auditLog.findMany({
     where: {
       ...(action ? { action } : {}),
-      ...(q ? { OR: [{ actorName: { contains: q } }, { target: { contains: q } }, { details: { contains: q } }] } : {}),
+      ...(q ? { OR: [{ actorName: { contains: q, mode: 'insensitive' as const } }, { target: { contains: q, mode: 'insensitive' as const } }, { details: { contains: q, mode: 'insensitive' as const } }] } : {}),
     },
     orderBy: { createdAt: 'desc' },
     take,

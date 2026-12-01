@@ -30,6 +30,10 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
   const { toast } = useToast()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [resetting, setResetting] = useState(false)
+  const [demoMode, setDemoMode] = useState(false)
+  useEffect(() => {
+    api<{ demoMode: boolean }>('/api/settings').then((r) => setDemoMode(r.demoMode)).catch(() => undefined)
+  }, [])
 
   async function resetAll() {
     setResetting(true)
@@ -89,6 +93,7 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
         </CardContent>
       </Card>
 
+      {demoMode && (
       <Card>
         <CardContent className="space-y-3 p-5 text-sm">
           <h3 className="font-semibold">Default accounts</h3>
@@ -104,7 +109,9 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
           </div>
         </CardContent>
       </Card>
+      )}
 
+      {demoMode && (
       <Card className="border-red-200">
         <CardContent className="space-y-3 p-5">
           <h3 className="flex items-center gap-2 font-semibold text-red-700">
@@ -119,6 +126,7 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
           </Button>
         </CardContent>
       </Card>
+      )}
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="sm:max-w-md">
@@ -232,13 +240,13 @@ function EligibilitySetting() {
 
 type Backup = { file: string; size: number; createdAt: string }
 
-// Database backups: automatic daily, plus on demand. Restore by stopping the
-// app and copying a backup over db/custom.db.
+// Database backups: a full export, downloadable on demand anywhere; on hosts
+// with lasting storage also kept automatically every day.
 function BackupsPanel() {
   const { toast } = useToast()
-  const [data, setData] = useState<{ dir: string; lastBackupAt: string | null; backups: Backup[] } | null>(null)
+  const [data, setData] = useState<{ persistent: boolean; dir: string; lastBackupAt: string | null; backups: Backup[] } | null>(null)
   const [busy, setBusy] = useState(false)
-  const load = () => api<{ dir: string; lastBackupAt: string | null; backups: Backup[] }>('/api/admin/backups').then(setData).catch(() => undefined)
+  const load = () => api<{ persistent: boolean; dir: string; lastBackupAt: string | null; backups: Backup[] }>('/api/admin/backups').then(setData).catch(() => undefined)
   useEffect(() => {
     load()
   }, [])
@@ -255,13 +263,15 @@ function BackupsPanel() {
       setBusy(false)
     }
   }
-  async function download(file: string) {
-    const res = await fetch(`/api/admin/backups/${file}`, { headers: { Authorization: `Bearer ${getToken()}` } })
+  async function download(file: string | null) {
+    const res = await fetch(file ? `/api/admin/backups/${file}` : '/api/admin/backups/download', {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    })
     if (!res.ok) return toast({ title: 'Download failed', variant: 'destructive' })
     const url = URL.createObjectURL(await res.blob())
     const a = document.createElement('a')
     a.href = url
-    a.download = file
+    a.download = file ?? res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'inara-backup.json.gz'
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -275,15 +285,24 @@ function BackupsPanel() {
               <HardDrive className="h-4 w-4 text-brand-700" /> Backups
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              A backup is taken automatically once a day while the app is in use; the newest 14 are kept in {data?.dir ?? 'backups/'}. To
-              restore, stop the app and copy a backup over <code>db/custom.db</code>. For production, also copy backups off this machine.
+              {data?.persistent
+                ? `A full export of all data is taken automatically once a day while the app is in use; the newest 14 are kept in ${data.dir}.`
+                : 'This host has no lasting storage, so backups are not stored here — download one regularly (e.g. weekly) and keep it somewhere safe. Also check your database provider’s own backups.'}{' '}
+              To restore, run <code>npx tsx scripts/restore-backup.ts &lt;file&gt; --yes</code> (this replaces all current data).
             </p>
           </div>
-          <Button size="sm" onClick={backupNow} disabled={busy}>
-            {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <HardDrive className="mr-1.5 h-4 w-4" />} Back up now
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => download(null)}>
+              <Download className="mr-1.5 h-4 w-4" /> Download backup now
+            </Button>
+            {data?.persistent && (
+              <Button size="sm" onClick={backupNow} disabled={busy}>
+                {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <HardDrive className="mr-1.5 h-4 w-4" />} Back up now
+              </Button>
+            )}
+          </div>
         </div>
-        {data && data.backups.length === 0 && <p className="text-muted-foreground">No backups yet.</p>}
+        {data?.persistent && data.backups.length === 0 && <p className="text-muted-foreground">No backups yet.</p>}
         {data && data.backups.length > 0 && (
           <ul className="divide-y rounded-lg border">
             {data.backups.map((b) => (
