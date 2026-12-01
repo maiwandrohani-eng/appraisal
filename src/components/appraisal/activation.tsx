@@ -140,7 +140,7 @@ export function ActivationFlow({ onDone, compact = false }: { onDone: (session: 
         <div className="grid gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="act-email">Work email (this becomes your sign-in email)</Label>
-            <Input id="act-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@inara-demo.org" autoComplete="email" />
+            <Input id="act-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your work email" autoComplete="email" />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">

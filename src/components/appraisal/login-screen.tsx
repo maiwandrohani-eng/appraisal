@@ -253,7 +253,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@inara-demo.org"
+                        placeholder="Your work email"
                         autoComplete="email"
                         required
                       />

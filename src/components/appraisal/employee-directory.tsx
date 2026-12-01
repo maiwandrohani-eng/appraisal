@@ -573,7 +573,7 @@ export function EmployeeDirectory({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="emp-email">Work email *</Label>
-              <Input id="emp-email" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder="name@inara-demo.org" />
+              <Input id="emp-email" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder="Your work email" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="emp-position">Position *</Label>
