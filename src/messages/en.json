@@ -1,0 +1,58 @@
+{
+  "app": {
+    "title": "360° Performance Appraisal",
+    "tagline": "Self-assessment · supervisor, colleague & upward reviews · HR salary proposals",
+    "footer": "INARA — 360° Performance Appraisal & Employee Development",
+    "signedInAs": "Signed in as {email}",
+    "signOut": "Sign out",
+    "changePassword": "Change password",
+    "language": "العربية",
+    "loading": "Loading the 360° Performance Appraisal platform…"
+  },
+  "roles": { "EMPLOYEE": "Employee", "HR": "HR", "ADMIN": "Admin", "administrator": "Administrator", "sysadmin": "System Administrator" },
+  "nav": {
+    "hrGroup": "Human Resources",
+    "adminGroup": "Administration",
+    "myGroup": "My appraisal",
+    "reviewsGroup": "Reviews to complete",
+    "teamGroup": "My team",
+    "feedbackGroup": "Feedback",
+    "hr": "HR Dashboard",
+    "hrGoals": "Goal plans",
+    "reports": "Reports",
+    "audit": "Audit log",
+    "directory": "Employee Directory",
+    "settings": "Settings",
+    "self": "Self-Assessment",
+    "goals": "Goals",
+    "history": "History",
+    "manager": "As supervisor",
+    "subordinate": "As colleague / report",
+    "signoffs": "Sign-offs",
+    "team": "Team overview",
+    "feedback": "Anonymous feedback"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAll": "Mark all as read",
+    "empty": "You're all caught up.",
+    "open": "Open notifications"
+  },
+  "login": {
+    "headline": "One complete appraisal — assessed by your supervisor, a colleague and your direct report.",
+    "subhead": "Weighted final score and an automated salary-raise proposal of 1–5%, reviewed confidentially by HR.",
+    "signIn": "Sign in",
+    "firstTime": "First time",
+    "email": "Work email",
+    "password": "Password",
+    "forgot": "Forgot password?",
+    "forgotTitle": "Reset your password",
+    "forgotHelp": "Enter your work email. If it is registered, we'll send a reset link valid for 1 hour.",
+    "sendLink": "Send reset link",
+    "back": "Back to sign in",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "setPassword": "Set new password",
+    "resetDone": "Password changed — you can now sign in."
+  }
+}

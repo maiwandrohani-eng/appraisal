@@ -1,0 +1,23 @@
+# Dependencies & build output
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets — never commit (see .env.example)
+.env
+.env.*
+!.env.example
+
+# Data: the database, backups and anything with staff information
+db/*.db
+db/*.db-journal
+backups/
+upload/
+tool-results/
+
+# Logs & OS files
+*.log
+.DS_Store

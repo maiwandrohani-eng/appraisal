@@ -1,0 +1,350 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// EMPLOYEE DIRECTORY
+// Every employee creates their own profile (step 1 of the
+// self-assessment) and identifies their supervisor. HR staff
+// are employees too, flagged with isHR.
+// ============================================================
+model Employee {
+  id           String     @id @default(cuid())
+  code         String     @unique // EMP-001
+  fullName     String
+  email        String     @unique
+  position     String
+  department   String
+  phone        String?
+  hireDate     DateTime?
+  supervisorId String?
+  supervisor   Employee?  @relation("ReportingLine", fields: [supervisorId], references: [id])
+  supervisees  Employee[] @relation("ReportingLine")
+  isHR         Boolean    @default(false)
+  active       Boolean    @default(true) // false = left the organization (kept for history)
+  leftAt       DateTime?
+  salary       Float? // monthly base salary — HR only, for raise budgeting
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user         User? // login account — created when the employee activates
+  appraisals   Appraisal[] // appraisals about this employee (the subject)
+  goalPlans    GoalPlan[] // goals planned at the start of each half-year
+  feedbackSent     Feedback[] @relation("FeedbackSender") // never exposed to the recipient
+  feedbackReceived Feedback[] @relation("FeedbackRecipient")
+  notifications    Notification[]
+  reviewsGiven Review[] // 360° reviews this employee completes as reviewer
+}
+
+// ============================================================
+// USER — login account. HR imports employees into the directory;
+// the employee then signs in by finding their name (first-time
+// activation sets the password) or with their email + password.
+// Roles: EMPLOYEE (appraisal tabs) · HR (dashboard + directory +
+// all final appraisal forms) · ADMIN (directory + settings).
+// ============================================================
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         String    @default("EMPLOYEE") // EMPLOYEE | HR | ADMIN
+  employeeId   String?   @unique
+  employee     Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+// ============================================================
+// APPRAISAL — the complete 360° form, one per employee per period.
+// Employee part: 27 competency item ratings + a comment per section,
+// goals with a self-assessment option per goal, the employee summary
+// comment and the employee signature.
+// Manager part (completed by the identified supervisor in the
+// Manager tab): a goal option per goal, the overall rating, the
+// manager summary comment and the supervisor signature.
+// On submit, three review tasks are created simultaneously
+// (supervisor + colleague/peer + direct report/supervisee).
+// ============================================================
+model Appraisal {
+  id               String    @id @default(cuid())
+  employeeId       String
+  employee         Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  period           String // cycle label, e.g. "H1 2026 · 1 Jan – 30 Jun 2026"
+  cycleId          String?
+  cycle            Cycle?    @relation(fields: [cycleId], references: [id])
+  status           String    @default("DRAFT") // DRAFT | SUBMITTED | COMPLETED
+
+  // --- Employee part of the form -------------------------------------------
+  selfRatings      String    @default("{}") // JSON { itemKey(q1…n3): 1..5 }
+  selfComments     String? // JSON { sectionKey: "Your comments" }
+  goals            String? // JSON [{ id, description, measurement, selfRating }] — copied from the approved GoalPlan
+  employeeSummary  String? // Employee Summary Comment
+  signature        String? // Employee signature (typed name)
+
+  // --- Manager part (immediate supervisor, Manager tab) --------------------
+  managerGoalRatings String? // JSON { goalId: 1|2|3 } — Manager's Assessment
+  managerSummary   String? // Manager Summary Comment
+  overallRating    Int? // 1|2|3 — Option 1/2/3 overall rating
+  managerSignature String? // Immediate supervisor signature (typed name)
+
+  // --- Development (employee proposes, supervisor agrees at the discussion)
+  careerGoals      String? // employee: career aspirations
+  developmentNeeds String? // employee: skills / training they want
+  developmentPlan  String? // JSON [{ area, action, support, targetDate }] — agreed by supervisor
+
+  // --- Close-out after the scores are final ---------------------------------
+  discussionHeldAt     DateTime? // supervisor: appraisal discussed with the employee
+  discussionNotes      String?
+  employeeResponse     String? // AGREE | PARTLY | DISAGREE
+  employeeFinalComment String?
+  employeeAcknowledgedAt DateTime?
+  nextLevelApproverName String? // supervisor's supervisor signs last
+  nextLevelComment     String?
+  nextLevelApprovedAt  DateTime?
+
+  // --- Salary decision by HR (the proposal is automatic) --------------------
+  approvedRaise    Float? // % actually approved (0..5)
+  raiseStatus      String? // APPROVED | ADJUSTED | DEFERRED
+  raiseNote        String?
+  raiseDecidedBy   String?
+  raiseDecidedAt   DateTime?
+
+  submittedAt      DateTime?
+  completedAt      DateTime?
+  finalScore       Float?
+  proposedRaise    Float? // 1..5 (%)
+  reviews          Review[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([employeeId, period])
+  @@index([status])
+  @@index([period])
+}
+
+// ============================================================
+// CYCLE — one half-year appraisal period. Every employee has two a
+// year: H1 (1 Jan – 30 Jun) and H2 (1 Jul – 31 Dec). HR moves each
+// cycle through: PLANNING (goals are planned and approved) →
+// APPRAISAL (the 360° appraisal is open; the planned goals are
+// assessed) → CLOSED. Opening the H1 appraisal also opens H2 goal
+// planning, so the next six months are planned at the H1 appraisal.
+// ============================================================
+model Cycle {
+  id         String     @id @default(cuid())
+  year       Int
+  half       Int // 1 = Jan–Jun, 2 = Jul–Dec
+  label      String     @unique // "H1 2026 · 1 Jan – 30 Jun 2026"
+  startDate  DateTime
+  endDate    DateTime
+  status     String     @default("PLANNING") // PLANNING | APPRAISAL | CLOSED
+  // Deadlines set by HR (optional): goal plans approved, self-assessments
+  // submitted, 360° reviews completed. Used for overdue flags and reminders.
+  planningDeadline       DateTime?
+  selfAssessmentDeadline DateTime?
+  reviewDeadline         DateTime?
+  appraisals Appraisal[]
+  goalPlans  GoalPlan[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@unique([year, half])
+}
+
+// ============================================================
+// GOAL PLAN — the goals and targets an employee plans for one cycle.
+// The employee drafts and submits; their supervisor approves or
+// returns it with a comment. Approved goals are locked and are the
+// goals assessed in that cycle's appraisal.
+// ============================================================
+model GoalPlan {
+  id                String    @id @default(cuid())
+  employeeId        String
+  employee          Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  cycleId           String
+  cycle             Cycle     @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  goals             String    @default("[]") // JSON [{ id, description, measurement }]
+  status            String    @default("DRAFT") // DRAFT | SUBMITTED | APPROVED | RETURNED
+  supervisorComment String? // reason when returned, optional note when approved
+  decidedByName     String? // supervisor who approved / returned it
+  submittedAt       DateTime?
+  decidedAt         DateTime?
+  checkIns          GoalCheckIn[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([employeeId, cycleId])
+  @@index([cycleId, status])
+}
+
+// ============================================================
+// REVIEW — one per relationship per appraisal. Every reviewer
+// completes the same 27-item form about the subject.
+// relationship:
+//   SUPERVISOR — the supervisor the subject identified (lands in their Manager tab)
+//   PEER       — another employee who identified the same supervisor (Subordinate tab)
+//   SUPERVISEE — a direct report of the subject (upward, Subordinate tab)
+// ============================================================
+model Review {
+  id           String    @id @default(cuid())
+  appraisalId  String
+  appraisal    Appraisal @relation(fields: [appraisalId], references: [id], onDelete: Cascade)
+  reviewerId   String
+  reviewer     Employee  @relation(fields: [reviewerId], references: [id])
+  relationship String // SUPERVISOR | PEER | SUPERVISEE
+  timeSpent    String? // EVERY_DAY | FEW_TIMES_A_WEEK | FEW_TIMES_A_MONTH | EVERY_FEW_MONTHS | NA
+  ratings      String    @default("{}") // JSON { itemKey(q1…n3): 1..5 }
+  comments     String? // JSON { sectionKey: "Your comments" }
+  status       String    @default("PENDING") // PENDING | COMPLETED
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([appraisalId, relationship])
+  @@index([reviewerId, status])
+}
+
+// ============================================================
+// FEEDBACK — informal, anonymous feedback to anyone in the
+// organization, separate from the 360° appraisal (not scored).
+// The recipient never sees who sent it. Each message can copy the
+// recipient's supervisor, HR and/or the CEO; copied people see only
+// the messages they were copied on. The sender's identity is shown
+// only to HR staff, and only on threads where HR was copied (to
+// handle misuse). Sender and recipient can reply to each other;
+// the sender stays anonymous throughout.
+// ============================================================
+model Feedback {
+  id          String            @id @default(cuid())
+  senderId    String
+  sender      Employee          @relation("FeedbackSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String
+  recipient   Employee          @relation("FeedbackRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  messages    FeedbackMessage[]
+  views       FeedbackView[]
+  reportedAt  DateTime? // recipient reported it to HR as abusive / inappropriate
+  reportNote  String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([senderId])
+  @@index([recipientId])
+}
+
+model FeedbackMessage {
+  id                 String   @id @default(cuid())
+  feedbackId         String
+  feedback           Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  author             String // SENDER | RECIPIENT
+  body               String
+  copySupervisor     Boolean  @default(false)
+  copyHR             Boolean  @default(false)
+  copyCEO            Boolean  @default(false)
+  // Who was copied, fixed at the time of writing (reporting lines can change).
+  copiedSupervisorId String?
+  copiedCeoId        String?
+  createdAt          DateTime @default(now())
+
+  @@index([feedbackId])
+  @@index([copiedSupervisorId])
+  @@index([copiedCeoId])
+}
+
+// ============================================================
+// SETTING — organization-wide settings (key/value), e.g. which
+// employee is the CEO (chosen by the administrator).
+// ============================================================
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================================
+// GOAL CHECK-IN — a mid-period progress update on an approved goal
+// plan, by the employee or their supervisor.
+// ============================================================
+model GoalCheckIn {
+  id         String   @id @default(cuid())
+  goalPlanId String
+  goalPlan   GoalPlan @relation(fields: [goalPlanId], references: [id], onDelete: Cascade)
+  authorRole String // EMPLOYEE | SUPERVISOR
+  authorName String
+  progress   String   @default("{}") // JSON { goalId: ON_TRACK | AT_RISK | OFF_TRACK | DONE }
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  @@index([goalPlanId])
+}
+
+// FEEDBACK VIEW — when each participant last read a thread (unread badges).
+model FeedbackView {
+  feedbackId String
+  feedback   Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  employeeId String
+  lastReadAt DateTime
+
+  @@id([feedbackId, employeeId])
+}
+
+// ============================================================
+// NOTIFICATION — in-app notice (bell). Each one can also be emailed
+// through the outbox when SMTP is configured.
+// ============================================================
+model Notification {
+  id         String    @id @default(cuid())
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  kind       String // REVIEW_ASSIGNED | GOALS_TO_APPROVE | GOALS_DECIDED | FEEDBACK | CYCLE | RESULT | SIGNOFF | REMINDER | HR
+  title      String
+  body       String
+  tab        String? // app section to open
+  dedupeKey  String? // prevents duplicate reminders
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([employeeId, readAt])
+  @@index([dedupeKey])
+}
+
+// EMAIL OUTBOX — every outgoing email is recorded; sent via SMTP when configured.
+model EmailOutbox {
+  id        String    @id @default(cuid())
+  to        String
+  subject   String
+  body      String
+  status    String    @default("QUEUED") // QUEUED | SENT | FAILED | SKIPPED
+  error     String?
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([status])
+}
+
+// AUDIT LOG — who did what, for decisions that affect people and pay.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorName String
+  actorRole String
+  action    String // e.g. REVIEW_REASSIGNED, CYCLE_OPENED, RAISE_DECIDED
+  target    String? // human-readable subject, e.g. employee name / cycle label
+  details   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+// PASSWORD RESET — single-use, time-limited token (only its hash is stored).
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
