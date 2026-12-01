@@ -52,6 +52,7 @@ type DirectoryEmployee = EmployeeDTO & {
   hasAccount?: boolean
   appraisalStatus?: string
   salary?: number | null
+  topLevel?: boolean
 }
 
 type ParsedRow = {
@@ -82,6 +83,7 @@ const emptyForm = {
   supervisorId: '',
   isHR: false,
   salary: '',
+  topLevel: false,
 }
 
 export function EmployeeDirectory({
@@ -170,6 +172,7 @@ export function EmployeeDirectory({
       supervisorId: e.supervisorId ?? '',
       isHR: e.isHR,
       salary: e.salary != null ? String(e.salary) : '',
+      topLevel: !!e.topLevel,
     })
     setEditOpen(true)
   }
@@ -361,7 +364,7 @@ export function EmployeeDirectory({
     /.+@.+\..+/.test(form.email) &&
     form.position.trim().length >= 2 &&
     !!form.department &&
-    !!form.supervisorId
+    (form.topLevel || !!form.supervisorId)
 
   return (
     <div className="space-y-5">
@@ -484,7 +487,13 @@ export function EmployeeDirectory({
                       </TableCell>
                       <TableCell className="hidden text-sm text-muted-foreground md:table-cell">{e.department}</TableCell>
                       <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{e.email}</TableCell>
-                      <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">{e.supervisorName ?? '—'}</TableCell>
+                      <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">
+                        {e.topLevel ? (
+                          <span className="italic">Top of organization</span>
+                        ) : (
+                          (e.supervisorName ?? <span className="font-medium text-amber-700">Not assigned</span>)
+                        )}
+                      </TableCell>
                       <TableCell className="text-center">
                         {e.hasAccount ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
@@ -602,15 +611,33 @@ export function EmployeeDirectory({
               <Label htmlFor="emp-hire">Hire date</Label>
               <Input id="emp-hire" type="date" value={form.hireDate} onChange={(e) => setForm((f) => ({ ...f, hireDate: e.target.value }))} />
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Supervisor *</Label>
-              <PersonPicker
-                people={employees.filter((e) => e.id !== form.id)}
-                value={form.supervisorId}
-                onChange={(v) => setForm((f) => ({ ...f, supervisorId: v }))}
-                placeholder="Who does this employee report to?"
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3 sm:col-span-2">
+              <div>
+                <Label htmlFor="emp-top" className="text-sm">
+                  Top of the organization — no supervisor
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  For the person nobody reports above, e.g. the Board Chair. They are not appraised in the app. Everyone else, including
+                  the CEO, needs a supervisor.
+                </p>
+              </div>
+              <Switch
+                id="emp-top"
+                checked={form.topLevel}
+                onCheckedChange={(v) => setForm((f) => ({ ...f, topLevel: v, supervisorId: v ? '' : f.supervisorId }))}
               />
             </div>
+            {!form.topLevel && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Supervisor *</Label>
+                <PersonPicker
+                  people={employees.filter((e) => e.id !== form.id && e.active !== false)}
+                  value={form.supervisorId}
+                  onChange={(v) => setForm((f) => ({ ...f, supervisorId: v }))}
+                  placeholder="Who does this employee report to?"
+                />
+              </div>
+            )}
             {sessionRole === 'HR' && (
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="emp-salary">Monthly base salary (HR only)</Label>

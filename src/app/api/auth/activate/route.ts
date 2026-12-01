@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isTopLevel } from '@/lib/org'
 import { db } from '@/lib/db'
 import { ensureSeeded } from '@/lib/seed'
 import { hashPassword, sessionForUser, signToken } from '@/lib/auth'
@@ -37,15 +38,17 @@ export async function POST(request: Request) {
   if (emailClashEmployee)
     return NextResponse.json({ error: 'That email address is already used by another employee in the directory.' }, { status: 409 })
 
-  let finalSupervisorId = employee.supervisorId
-  if (supervisorId) {
+  // The top of the organization (marked by HR) has no supervisor.
+  const topLevel = await isTopLevel(employeeId)
+  let finalSupervisorId = topLevel ? null : employee.supervisorId
+  if (supervisorId && !topLevel) {
     if (supervisorId === employeeId)
       return NextResponse.json({ error: 'You cannot be your own supervisor.' }, { status: 400 })
     const supervisor = await db.employee.findUnique({ where: { id: supervisorId } })
     if (!supervisor) return NextResponse.json({ error: 'The selected supervisor was not found.' }, { status: 400 })
     finalSupervisorId = supervisorId
   }
-  if (!finalSupervisorId)
+  if (!finalSupervisorId && !topLevel)
     return NextResponse.json({ error: 'Please identify your supervisor to finish your profile.' }, { status: 400 })
 
   await db.employee.update({

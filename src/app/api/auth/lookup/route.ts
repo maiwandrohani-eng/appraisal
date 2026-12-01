@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getTopLevelIds } from '@/lib/org'
 import { db } from '@/lib/db'
 import { ensureSeeded } from '@/lib/seed'
 
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
     orderBy: { fullName: 'asc' },
   })
 
+  const topLevel = await getTopLevelIds()
   const matches = employees
     .filter((e) =>
       q.length === 0
@@ -37,6 +39,7 @@ export async function GET(request: Request) {
       email: e.email,
       supervisorName: e.supervisor?.fullName ?? null,
       supervisorId: e.supervisorId,
+      topLevel: topLevel.has(e.id),
     }))
 
   return NextResponse.json({

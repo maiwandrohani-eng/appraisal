@@ -26,6 +26,7 @@ type LookupMatch = {
   email: string
   supervisorName: string | null
   supervisorId: string | null
+  topLevel?: boolean
 }
 
 type LookupResponse = {
@@ -98,7 +99,7 @@ export function ActivationFlow({ onDone, compact = false }: { onDone: (session: 
       toast({ title: 'Passwords do not match', description: 'Please re-enter the same password twice.', variant: 'destructive' })
       return
     }
-    if (!supervisorId) {
+    if (!supervisorId && !selected?.topLevel) {
       toast({ title: 'Supervisor required', description: 'Please identify your supervisor to finish your profile.', variant: 'destructive' })
       return
     }
@@ -157,20 +158,29 @@ export function ActivationFlow({ onDone, compact = false }: { onDone: (session: 
               <Label htmlFor="act-phone">Phone (optional)</Label>
               <Input id="act-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+961 …" />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="act-sup">Identify your supervisor *</Label>
-              <PersonPicker
-                id="act-sup"
-                people={supervisors.filter((s) => s.id !== selected.id)}
-                value={supervisorId}
-                onChange={setSupervisorId}
-                placeholder={selected.supervisorName ? `${selected.supervisorName} (from directory)` : 'Who do you report to?'}
-              />
-            </div>
+            {selected.topLevel ? (
+              <div className="space-y-1.5">
+                <Label>Supervisor</Label>
+                <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                  Top of the organization — no supervisor
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="act-sup">Identify your supervisor *</Label>
+                <PersonPicker
+                  id="act-sup"
+                  people={supervisors.filter((s) => s.id !== selected.id)}
+                  value={supervisorId}
+                  onChange={setSupervisorId}
+                  placeholder={selected.supervisorName ? `${selected.supervisorName} (from directory)` : 'Who do you report to?'}
+                />
+              </div>
+            )}
           </div>
         </div>
 
-        <Button className="w-full" onClick={activate} disabled={submitting || !email || password.length < 6 || password !== confirm || !supervisorId}>
+        <Button className="w-full" onClick={activate} disabled={submitting || !email || password.length < 6 || password !== confirm || (!supervisorId && !selected.topLevel)}>
           {submitting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <UserRoundCheck className="mr-1.5 h-4 w-4" />}
           {submitting ? 'Activating…' : 'Activate my account & continue'}
         </Button>

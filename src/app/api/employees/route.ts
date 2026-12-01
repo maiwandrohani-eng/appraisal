@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { DEPARTMENTS } from '@/lib/constants'
 import { getCurrentCycle } from '@/lib/cycles'
 import { audit } from '@/lib/audit'
+import { getTopLevelIds, isTopLevel, setTopLevel } from '@/lib/org'
 import { ensureSeeded } from '@/lib/seed'
 import { employeeDTO } from '@/lib/serialize'
 import { forbidden, isResponse, requireHRorAdmin, requireSession } from '@/lib/auth'
@@ -31,10 +32,12 @@ export async function GET(request: Request) {
     select: { employeeId: true, status: true },
   })
   const statusByEmployee = new Map(appraisals.map((a) => [a.employeeId, a.status]))
+  const topLevel = await getTopLevelIds()
 
   return NextResponse.json({
     employees: employees.map((e) => ({
       ...employeeDTO(e),
+      topLevel: topLevel.has(e.id),
       hasAccount: !!e.user,
       appraisalStatus: statusByEmployee.get(e.id) ?? 'NOT_STARTED',
       ...(privileged ? { hireDate: e.hireDate } : {}),
@@ -70,11 +73,15 @@ export async function POST(request: Request) {
   if (position.length < 2) return NextResponse.json({ error: 'Please enter the position.' }, { status: 400 })
   if (!DEPARTMENTS.includes(department as (typeof DEPARTMENTS)[number]))
     return NextResponse.json({ error: 'Please select a department.' }, { status: 400 })
-  if (!supervisorId) return NextResponse.json({ error: 'Please select the supervisor.' }, { status: 400 })
-
-  const supervisor = await db.employee.findUnique({ where: { id: supervisorId } })
-  if (!supervisor || !supervisor.active) return NextResponse.json({ error: 'The selected supervisor was not found.' }, { status: 400 })
-  if (supervisorId === body.selfEmployeeId) return NextResponse.json({ error: 'You cannot be your own supervisor.' }, { status: 400 })
+  // Everyone needs a supervisor except the person HR marks as the top of the
+  // organization (e.g. the Board Chair).
+  const topLevel = body.topLevel === true
+  if (!topLevel) {
+    if (!supervisorId) return NextResponse.json({ error: 'Please select the supervisor.' }, { status: 400 })
+    const supervisor = await db.employee.findUnique({ where: { id: supervisorId } })
+    if (!supervisor || !supervisor.active) return NextResponse.json({ error: 'The selected supervisor was not found.' }, { status: 400 })
+    if (supervisorId === body.selfEmployeeId) return NextResponse.json({ error: 'You cannot be your own supervisor.' }, { status: 400 })
+  }
 
   const emailTaken = await db.employee.findUnique({ where: { email } })
   if (emailTaken)
@@ -96,14 +103,15 @@ export async function POST(request: Request) {
       department,
       phone,
       hireDate: hireDate && !Number.isNaN(hireDate.getTime()) ? hireDate : new Date(),
-      supervisorId,
+      supervisorId: topLevel ? null : supervisorId,
       isHR,
       salary,
     },
     include: { supervisor: true },
   })
-  await audit(session, 'EMPLOYEE_ADDED', `${fullName} (${code})`, `${position}, ${department}`)
-  return NextResponse.json({ employee: employeeDTO(employee) })
+  if (topLevel) await setTopLevel(employee.id, true)
+  await audit(session, 'EMPLOYEE_ADDED', `${fullName} (${code})`, `${position}, ${department}${topLevel ? ' · top of organization' : ''}`)
+  return NextResponse.json({ employee: { ...employeeDTO(employee), topLevel } })
 }
 
 // PATCH /api/employees — update a profile.
@@ -124,16 +132,30 @@ export async function PATCH(request: Request) {
   const isPrivileged = session.role === 'HR' || session.role === 'ADMIN'
   if (!isSelf && !isPrivileged) return forbidden('You can only edit your own profile.')
 
-  // Supervisor is validated for everyone who sends it.
-  let supervisorId = existing.supervisorId
-  if (body.supervisorId !== undefined) {
+  // Top of the organization: only HR / admin can set or clear it; such a
+  // person has no supervisor. Everyone else must keep a valid supervisor.
+  const wasTopLevel = await isTopLevel(id)
+  const topLevel = isPrivileged && typeof body.topLevel === 'boolean' ? body.topLevel : wasTopLevel
+
+  let supervisorId = topLevel ? null : existing.supervisorId
+  if (!topLevel && body.supervisorId !== undefined) {
     const requested = body.supervisorId ? String(body.supervisorId) : null
     if (!requested) return NextResponse.json({ error: 'Please identify your supervisor.' }, { status: 400 })
     if (requested === id) return NextResponse.json({ error: 'You cannot be your own supervisor.' }, { status: 400 })
     const supervisor = await db.employee.findUnique({ where: { id: requested } })
     if (!supervisor || !supervisor.active) return NextResponse.json({ error: 'The selected supervisor was not found.' }, { status: 400 })
+    // Prevent reporting loops (A reports to B, B reports to A).
+    let cursor: string | null = supervisor.supervisorId
+    for (let i = 0; cursor && i < 50; i++) {
+      if (cursor === id)
+        return NextResponse.json({ error: `${supervisor.fullName} already reports (directly or indirectly) to this person.` }, { status: 400 })
+      cursor = (await db.employee.findUnique({ where: { id: cursor }, select: { supervisorId: true } }))?.supervisorId ?? null
+    }
     supervisorId = requested
   }
+  if (!topLevel && !supervisorId && wasTopLevel)
+    return NextResponse.json({ error: 'Please select the supervisor.' }, { status: 400 })
+  if (topLevel !== wasTopLevel) await setTopLevel(id, topLevel)
 
   if (isSelf && !isPrivileged) {
     const hireDate = body.hireDate ? new Date(body.hireDate) : existing.hireDate
@@ -191,6 +213,7 @@ export async function PATCH(request: Request) {
     existing.department !== department && `department → ${department}`,
     existing.supervisorId !== supervisorId && `supervisor → ${employee.supervisor?.fullName ?? '—'}`,
     existing.isHR !== isHR && `HR access → ${isHR ? 'yes' : 'no'}`,
+    topLevel !== wasTopLevel && (topLevel ? 'marked as top of organization (no supervisor)' : 'no longer top of organization'),
     (existing.hireDate?.toISOString().slice(0, 10) ?? '') !== (employee.hireDate?.toISOString().slice(0, 10) ?? '') &&
       `hire date → ${employee.hireDate?.toISOString().slice(0, 10) ?? '—'}`,
     session.role === 'HR' && body.salary !== undefined && Number(existing.salary ?? 0) !== Number(body.salary || 0) && 'salary updated',
@@ -230,6 +253,7 @@ export async function DELETE(request: Request) {
     )
 
   await db.employee.delete({ where: { id } })
+  await setTopLevel(id, false)
   await audit(session, 'EMPLOYEE_DELETED', `${existing.fullName} (${existing.code})`)
   return NextResponse.json({ ok: true })
 }
