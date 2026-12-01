@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'crypto'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { consumeRateLimit } from '@/lib/auth'
 import { hrStaffIds, notify, queueEmail } from '@/lib/notify'
 
 const APP_URL = process.env.APP_URL ?? 'http://localhost:3000'
@@ -17,6 +18,9 @@ export async function POST(request: Request) {
     ok: true,
     message: 'If this email is registered, a reset link has been sent. It is valid for 1 hour.',
   })
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown'
+  const rate = await consumeRateLimit('password-reset-ip', ip, 10, HOUR)
+  if (!rate.allowed) return generic
   if (!email) return generic
 
   const user = await db.user.findUnique({ where: { email }, include: { employee: true } })

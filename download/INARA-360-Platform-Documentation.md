@@ -1,7 +1,8 @@
 # 360° Performance Appraisal — Employee, Manager, Subordinate & HR
 
 A complete 360-degree performance appraisal system built on the official
-**“360-Degree Performance Evaluation” form** (appraisal period **January – July 2024**):
+**“360-Degree Performance Evaluation” form**, organized into configurable H1/H2
+appraisal cycles:
 an employee creates their profile and completes the **whole form step by step on one
 page**, and on submit it is routed **at the same time** to their **supervisor**, one
 **colleague who reports to the same supervisor**, and one **direct report**. The
@@ -160,7 +161,7 @@ export the employee directory as CSV.
   (`/api/appraisals`, `/api/appraisals/submit`, `/api/reviews`, `/api/reviews/[id]`,
   `/api/history`, `/api/hr` — HR-only). Every endpoint enforces the signed session
   and role rules server-side.
-- **Database:** Prisma ORM on SQLite. Models: `Employee` (directory + reporting
+- **Database:** Prisma ORM on PostgreSQL. Models: `Employee` (directory + reporting
   line), `User` (email, scrypt passwordHash, role EMPLOYEE/HR/ADMIN, one-to-one
   with an employee), `Appraisal` (employee part + manager part of the form),
   `Review` (each reviewer’s Time Spent, 27-item ratings and per-section comments).
@@ -170,35 +171,18 @@ export the employee directory as CSV.
   re-normalization), `src/lib/auth.ts` (passwords, session tokens, role guards),
   `src/lib/seed.ts` (demo organization + accounts, idempotent).
 
-## 9. Verified behavior
+## 9. Verification
 
-- API end-to-end suite (`scripts/api-e2e.py`): **56/56 checks** — login (wrong
-  password rejected) for all three roles, session restore, 401 without token and
-  403 for out-of-role access (employee/admin on the HR dashboard, employee on
-  directory export), directory add/import/export/edit/reset-password/delete rules
-  (history-protected), first-time activation with duplicate rejection, incomplete
-  forms rejected (missing items, missing goal fields, missing Time Spent, missing
-  manager parts), submit routes to all three reviewers at once, auto-finalization
-  with final score + raise, confidential identities in employee views, HR-only
-  reviewer identities, password change.
-- Browser-verified (agent-browser): the sign-in screen with Sign in / First time
-  tabs and one-click demo accounts, HR dashboard with the complete final-appraisal
-  dialog (section comparison, goals, comments, signatures, +4% raise) and the CSV
-  export toast, employee tab visibility (no HR Dashboard, no Directory), admin tab
-  visibility (Directory + Settings only), the full first-time activation by name
-  search (“This is me” → password → straight into Step 1 with HR-managed fields
-  read-only), admin demo reset, zero console errors.
-- `eslint .` passes with zero errors and warnings.
+- Run `python3 scripts/api-e2e.py` against a seeded local instance for the API
+  regression flow. Run `npm run lint` and `npm run build` for static checks.
 
 ## 10. Notes
 
-- Authentication is prototype-grade by design: scrypt-hashed passwords and
-  HMAC-signed bearer tokens stored in localStorage. Before production use, add
-  httpOnly-cookie sessions (e.g. NextAuth) with a real `AUTH_SECRET`, and remove
-  the demo-credentials panel from the sign-in screen.
-- The current appraisal period is defined in `src/lib/constants.ts`
-  (`January – July 2024` — matching the form); one appraisal per employee per
-  period.
+- Authentication uses scrypt-hashed passwords and expiring, eight-hour
+  HttpOnly session cookies. Production requires a random `AUTH_SECRET`.
+- Supabase Pro provides daily database backups with seven-day retention. Portable
+  archives can be downloaded from Administrator → Backups and should be stored
+  separately when off-site retention is required.
 - Demo data is seeded automatically on first request; to start fresh, sign in as
   admin → Settings → **Reset demo data** (or `bun run scripts/reset-db.ts` and
   restart the dev server).

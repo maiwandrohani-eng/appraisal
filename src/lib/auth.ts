@@ -4,10 +4,8 @@ import { db } from '@/lib/db'
 import { employeeDTO } from '@/lib/serialize'
 
 // ============================================================
-// Authentication helpers — passwords, signed session tokens and
-// role guards. Prototype-grade: HMAC-signed stateless tokens sent
-// as `Authorization: Bearer <token>`; swap for NextAuth/httpOnly
-// cookies + a real secret before production use.
+// Authentication helpers — passwords, expiring HMAC session tokens in
+// HttpOnly cookies, and role guards.
 // ============================================================
 
 // In production a real secret is required — the code is public, so the demo
@@ -34,6 +32,9 @@ export type Session = {
   employee: ReturnType<typeof employeeDTO> | null
 }
 
+export const SESSION_COOKIE = 'inara.session'
+export const SESSION_TTL_SECONDS = 8 * 60 * 60
+
 // ------------------------------------------------------------
 // Passwords — scrypt with a per-user random salt.
 // ------------------------------------------------------------
@@ -56,15 +57,16 @@ export function verifyPassword(password: string, stored: string): boolean {
 export const DEFAULT_EMPLOYEE_PASSWORD = process.env.DEFAULT_EMPLOYEE_PASSWORD || 'inara2024'
 
 // ------------------------------------------------------------
-// Tokens — payload.userId.signature (HMAC-SHA256).
+// Tokens — payload.signature (HMAC-SHA256), valid for one workday.
 // ------------------------------------------------------------
 export function signToken(userId: string): string {
-  const payload = Buffer.from(JSON.stringify({ uid: userId, iat: Date.now() })).toString('base64url')
+  const now = Math.floor(Date.now() / 1000)
+  const payload = Buffer.from(JSON.stringify({ uid: userId, iat: Date.now(), exp: now + SESSION_TTL_SECONDS })).toString('base64url')
   const sig = createHmac('sha256', authSecret()).update(payload).digest('base64url')
   return `${payload}.${sig}`
 }
 
-export function verifyToken(token: string): string | null {
+export function verifyToken(token: string): { userId: string; issuedAt: number } | null {
   const [payload, sig] = String(token ?? '').split('.')
   if (!payload || !sig) return null
   const expected = createHmac('sha256', authSecret()).update(payload).digest('base64url')
@@ -72,8 +74,11 @@ export function verifyToken(token: string): string | null {
   const b = Buffer.from(expected)
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null
   try {
-    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { uid?: string }
-    return parsed.uid ?? null
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { uid?: string; iat?: number; exp?: number }
+    const now = Math.floor(Date.now() / 1000)
+    if (!parsed.uid || !Number.isSafeInteger(parsed.iat) || !Number.isInteger(parsed.exp) || parsed.iat! > Date.now() + 60_000 || parsed.exp! <= now || parsed.exp! - Math.floor(parsed.iat! / 1000) > SESSION_TTL_SECONDS)
+      return null
+    return { userId: parsed.uid, issuedAt: parsed.iat! }
   } catch {
     return null
   }
@@ -82,17 +87,42 @@ export function verifyToken(token: string): string | null {
 // ------------------------------------------------------------
 // Session helpers for route handlers.
 // ------------------------------------------------------------
-function bearer(request: Request): string | null {
-  const header = request.headers.get('authorization') ?? ''
-  return header.startsWith('Bearer ') ? header.slice(7).trim() : null
+function sessionCookie(request: Request): string | null {
+  const cookies = request.headers.get('cookie') ?? ''
+  const entry = cookies.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${SESSION_COOKIE}=`))
+  return entry ? entry.slice(SESSION_COOKIE.length + 1) : null
 }
 
-async function loadSession(userId: string): Promise<Session | null> {
+export function setSessionCookie(response: NextResponse, token: string) {
+  response.cookies.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: SESSION_TTL_SECONDS,
+  })
+  return response
+}
+
+export function clearSessionCookie(response: NextResponse) {
+  response.cookies.set(SESSION_COOKIE, '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+  })
+  return response
+}
+
+async function loadSession(userId: string, issuedAt?: number): Promise<Session | null> {
   const user = await db.user.findUnique({
     where: { id: userId },
     include: { employee: { include: { supervisor: true } } },
   })
   if (!user) return null
+  // Changing a password or account role invalidates every earlier session.
+  if (issuedAt !== undefined && issuedAt < user.updatedAt.getTime()) return null
   // Staff who have left the organization can no longer sign in.
   if (user.employee && !user.employee.active) return null
   return {
@@ -111,11 +141,27 @@ export async function sessionForUser(userId: string): Promise<Session | null> {
 
 // Returns the session for a valid token, or null.
 export async function getSession(request: Request): Promise<Session | null> {
-  const token = bearer(request)
+  const authHeader = request.headers.get('authorization') ?? ''
+  const token = sessionCookie(request) ?? (authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null)
   if (!token) return null
-  const userId = verifyToken(token)
-  if (!userId) return null
-  return loadSession(userId)
+  const verified = verifyToken(token)
+  if (!verified) return null
+  return loadSession(verified.userId, verified.issuedAt)
+}
+
+export async function consumeRateLimit(scope: string, identity: string, limit: number, windowMs: number) {
+  const keyHash = createHmac('sha256', authSecret()).update(`${scope}:${identity}`).digest('hex')
+  const windowStart = Math.floor(Date.now() / windowMs)
+  const key = `${keyHash}:${windowStart}`
+  const expiresAt = new Date((windowStart + 1) * windowMs)
+  const row = await db.authRateLimit.upsert({
+    where: { key },
+    create: { key, hits: 1, expiresAt },
+    update: { hits: { increment: 1 } },
+    select: { hits: true },
+  })
+  if (Math.random() < 0.02) await db.authRateLimit.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - windowMs) } } })
+  return { allowed: row.hits <= limit, retryAfterSeconds: Math.max(1, Math.ceil((expiresAt.getTime() - Date.now()) / 1000)) }
 }
 
 export function unauthorized(message = 'Please sign in to continue.') {

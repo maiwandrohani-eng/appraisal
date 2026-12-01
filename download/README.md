@@ -1,109 +1,74 @@
 # INARA 360° Performance Appraisal Platform
 
-A complete, login-based 360-degree performance appraisal system built on the official
-**"360-Degree Performance Evaluation" form** (appraisal period **January – July 2024**).
+INARA is an employee performance and development platform with configurable
+half-year cycles, goal planning, self-assessments, 360° reviews, HR reporting,
+salary recommendations, sign-offs, and anonymous feedback.
 
-* **Every employee signs in** — first time by searching their name in the HR-managed
-  employee directory, afterwards with their work email + password.
-* **Roles**: Employee · HR · Admin. Only **HR** sees the HR Dashboard and the final
-  appraisal forms of all staff.
-* **HR manages the employee directory** — add employees, import them from CSV, and
-  **export the whole directory as CSV**.
-* On submit, the complete self-assessment form is routed **simultaneously** to the
-  employee's supervisor, one colleague sharing the same supervisor, and one direct
-  report. When all reviews are in, the appraisal is finalized with a weighted final
-  score and an automated **salary-raise proposal of 1–5%**.
+## Run locally
 
-## How to run
+The Prisma schema targets PostgreSQL. Configure `DATABASE_URL` and `DIRECT_URL`
+for your database, then apply the schema and start the app:
 
 ```bash
-bun run dev        # http://localhost:3000  (dev server auto-starts in the sandbox)
-bun run lint       # ESLint
-bun run db:push    # apply the Prisma schema to SQLite (db/custom.db)
-python3 scripts/api-e2e.py   # 56-check API end-to-end suite (auth, roles, full cycle)
+npm install
+npx prisma db push
+npm run dev
 ```
 
-Demo data seeds itself on first request. To start over: sign in as admin → Settings →
-**Reset demo data** (or `bun run scripts/reset-db.ts` + restart).
+`SEED_DEMO_DATA=true` enables demo data and the demo reset control. Keep it off
+for real employee data. `AUTH_SECRET` must be a random value with at least 32
+characters in production. See `.env.example` for the available settings.
 
-## How each employee logs in
+## Roles and features
 
-| Who | How |
-| --- | --- |
-| **Employee (first time)** | Open the app → **First time** tab → **search your name** in the directory → "This is me" → set work email + password → continue straight into your appraisal. |
-| **Employee (returning)** | Sign in with work email + password (default demo password `inara2024`, changeable from the user menu). |
-| **HR** | Sign in as the HR staff member (e.g. `omar.faris@inara-demo.org` / `inara2024`) — sees the **HR Dashboard**, the **Employee Directory** and their own appraisal tabs. |
-| **Admin** | `admin@inara-demo.org` / `admin2024` — manages the **Employee Directory** (add/import/export/edit/reset password/delete) and **Settings**. Sees **no** dashboard and no appraisal forms. |
+- **Employees and supervisors:** personal goals, self-assessment, assigned
+  supervisor/colleague/upward reviews, history, sign-offs, team overview, and
+  anonymous feedback.
+- **HR:** employee directory, appraisal dashboard, goal-plan follow-up, reports,
+  audit log, review reassignment, and raise decisions.
+- **Administrators:** employee directory and system settings.
 
-Demo accounts (also shown with one-click sign-in on the login screen):
+Review identities and comments stay hidden from the employee until the appraisal
+is complete. Salary-raise proposals are HR-only. HR password resets issue a
+unique temporary password rather than a shared default.
 
-| Account | Email | Password | Role |
-| --- | --- | --- | --- |
-| Maya Tannous | maya.tannous@inara-demo.org | inara2024 | Employee (full round-trip demo) |
-| Hala Saab | hala.saab@inara-demo.org | inara2024 | Employee (supervisor of Maya/Youssef) |
-| Youssef Amin | youssef.amin@inara-demo.org | inara2024 | Employee (colleague reviewer) |
-| Nour Farah | nour.farah@inara-demo.org | inara2024 | Employee (upward reviewer) |
-| Amina Rahman | amina.rahman@inara-demo.org | inara2024 | Employee (top of reporting line) |
-| **Omar Faris** | omar.faris@inara-demo.org | inara2024 | **HR** (HR Director) |
-| **Administrator** | admin@inara-demo.org | admin2024 | **Admin** |
-| Rana Haddad | (not activated) | — | In the directory, no account yet — use the **First time** tab to activate |
+## Appraisal cycles
 
-## What each role sees
+HR creates and advances H1/H2 cycles. Goal planning and appraisal deadlines are
+managed per cycle; cycle labels and dates are generated from the selected year.
 
-| Tab | Employee | HR | Admin |
-| --- | --- | --- | --- |
-| HR Dashboard (final appraisals of all staff + 1–5% raise) | — | yes | — |
-| Employee Directory (add / import / export CSV / edit / reset password) | — | yes | yes |
-| Self-Assessment · Manager · Subordinate · History | yes | yes | — |
-| Settings (demo reset) | — | — | yes |
+## Database backups
 
-Security rules are enforced **in the API**, not only in the UI: every data endpoint
-requires a signed session token, `/api/hr` is HR-only, directory mutations and CSV
-export are HR/Admin-only, and employees can only read/write their own appraisal data.
+On Supabase Pro, Supabase takes daily database backups and retains seven days.
+Check restore points in **Supabase → Database → Backups**. The administrator
+screen can also download a portable app archive; save that file separately if
+you need an off-site copy. Restoring an app archive replaces current database
+records.
+
+## Useful commands
+
+```bash
+npm run lint
+npm run build
+python3 scripts/api-e2e.py
+```
 
 ## Architecture
 
-- **Frontend:** Next.js 16 (App Router) + TypeScript 5 + Tailwind CSS 4 + shadcn/ui,
-  single `/` route with role-based tabs and a dedicated sign-in screen.
-- **Auth:** `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/password`
-  (change), `POST /api/auth/activate` (first-time, name → account), `GET /api/auth/lookup`
-  (public directory search for activation). Passwords are scrypt-hashed; sessions are
-  HMAC-signed bearer tokens stored in localStorage (`src/lib/auth.ts`).
-- **Appraisal APIs:** `/api/appraisals` (drafts), `/api/appraisals/submit`
-  (full-form validation + simultaneous 360° routing), `/api/reviews`,
-  `/api/reviews/[id]` (complete reviewer form incl. manager parts + auto-finalization),
-  `/api/history`, `/api/hr` (HR-only).
-- **Directory APIs:** `/api/employees` (GET list, POST add, PATCH edit, DELETE),
-  `/api/employees/export` (CSV download), `/api/employees/import` (bulk CSV),
-  `/api/employees/reset-password`, `/api/admin/reset` (reseed demo).
-- **Database:** Prisma ORM on SQLite (`db/custom.db`). Models: `Employee` (directory,
-  reporting line, isHR), `User` (email, scrypt passwordHash, role EMPLOYEE/HR/ADMIN,
-  linked to an employee), `Appraisal` (employee part + manager part of the form),
-  `Review` (one per relationship per appraisal).
-- **Key libraries:** `src/lib/constants.ts` (complete form structure — 6 sections /
-  27 items, rating definitions, goal options, Time Spent options, weights, raise
-  mapping), `src/lib/scoring.ts` (weighted final score with re-normalization),
-  `src/lib/auth.ts` (passwords, tokens, role guards), `src/lib/seed.ts` (demo
-  organization + accounts, idempotent).
+- Next.js App Router, TypeScript, Tailwind CSS, and React.
+- Prisma with PostgreSQL (the schema includes employees, users, cycles, goals,
+  appraisals, reviews, feedback, notifications, and audit records).
+- Passwords use scrypt. Browser sessions use expiring, eight-hour HttpOnly
+  cookies; API clients may use short-lived signed bearer tokens.
+- Route handlers enforce role and employee ownership checks on the server.
 
-## Verified behavior
+Demo login details are only for databases seeded with `SEED_DEMO_DATA=true`:
 
-- `scripts/api-e2e.py`: **56/56 checks** — login/401/403 for all roles, session
-  restore, HR-only dashboard, directory export/import/add/edit/reset/delete rules,
-  first-time activation (duplicate rejected), complete 360° cycle (Maya → Hala +
-  Youssef + Nour, manager part validation, auto-finalization with final score and
-  1–5% raise), confidential reviewer identities in employee views, password change.
-- Browser-verified with agent-browser: sign-in screen, HR dashboard + final-appraisal
-  dialog + CSV export toast, employee tab visibility (no HR tab), admin tab visibility
-  (no dashboard), full first-time activation by name search, admin demo reset, and a
-  clean console.
-- `eslint .` passes with zero errors and warnings.
+| Account | Email | Demo password | Role |
+| --- | --- | --- | --- |
+| Maya Tannous | `maya.tannous@inara-demo.org` | `inara2024` | Employee |
+| Hala Saab | `hala.saab@inara-demo.org` | `inara2024` | Supervisor |
+| Omar Faris | `omar.faris@inara-demo.org` | `inara2024` | HR |
+| Administrator | `admin@inara-demo.org` | `admin2024` | Admin |
 
-## Notes
-
-- The sign-in screen lists the demo credentials for convenience — remove the demo
-  panel before production use and swap the HMAC demo secret (`AUTH_SECRET`) for a
-  real secret plus httpOnly-cookie sessions (e.g. NextAuth).
-- The current appraisal period is defined in `src/lib/constants.ts`
-  (`January – July 2024` — matching the form); one appraisal per employee per period.
-- See `INARA-360-Platform-Documentation.md` for the full feature walkthrough.
+Never use demo credentials with real employee data.

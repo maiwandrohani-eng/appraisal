@@ -1,16 +1,7 @@
-// Minimal JSON API client used by all views. The signed session token is
-// stored in localStorage and sent as `Authorization: Bearer <token>`.
-export const TOKEN_KEY = 'inara.token'
-
-export function getToken(): string | null {
-  if (typeof window === 'undefined') return null
-  return window.localStorage.getItem(TOKEN_KEY)
-}
-
-export function setToken(token: string | null) {
-  if (typeof window === 'undefined') return
-  if (token) window.localStorage.setItem(TOKEN_KEY, token)
-  else window.localStorage.removeItem(TOKEN_KEY)
+// Same-origin API requests use the HttpOnly session cookie. Clear any legacy
+// bearer token left by an earlier version after deployment.
+export function clearLegacyToken() {
+  if (typeof window !== 'undefined') window.localStorage.removeItem('inara.token')
 }
 
 export class ApiError extends Error {
@@ -22,12 +13,10 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getToken()
   const res = await fetch(path, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers || {}),
     },
     cache: 'no-store',
@@ -44,9 +33,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 // Downloads a file (e.g. the employee-directory CSV export) with the auth
 // token attached, then triggers a browser save.
 export async function apiDownload(path: string, fallbackName: string) {
-  const token = getToken()
   const res = await fetch(path, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: 'no-store',
   })
   if (!res.ok) {

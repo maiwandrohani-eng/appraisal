@@ -14,7 +14,7 @@ export async function GET() {
   let adminAccountExists: boolean | null = null
   try {
     await db.$queryRaw`SELECT 1`
-    const tables = await db.employee.count().then(() => 'ok').catch(() => 'tables missing')
+    const tables = await Promise.all([db.employee.count(), db.authRateLimit.count()]).then(() => 'ok').catch(() => 'tables missing')
     database = tables
     adminAccountExists = (await db.user.count({ where: { role: 'ADMIN' } })) > 0
   } catch (err) {
@@ -32,7 +32,6 @@ export async function GET() {
       demoMode: process.env.SEED_DEMO_DATA === 'true',
       // Production setup (presence only): first admin and the HR reset password
       adminConfigured: !!process.env.ADMIN_EMAIL && (process.env.ADMIN_PASSWORD ?? '').length >= 10,
-      defaultPasswordSet: !!process.env.DEFAULT_EMPLOYEE_PASSWORD,
       adminAccountExists,
     },
     { status: ok ? 200 : 503 }

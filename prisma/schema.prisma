@@ -349,3 +349,13 @@ model PasswordReset {
   usedAt    DateTime?
   createdAt DateTime  @default(now())
 }
+
+// AUTH RATE LIMIT — fixed-window counters for login and password-reset abuse.
+model AuthRateLimit {
+  key       String   @id
+  hits      Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}

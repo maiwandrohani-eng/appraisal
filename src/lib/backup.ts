@@ -2,7 +2,7 @@ import { mkdir, readdir, stat, unlink, writeFile } from 'fs/promises'
 import path from 'path'
 import { gzipSync } from 'zlib'
 import { db } from '@/lib/db'
-import { getSetting, setSetting } from '@/lib/settings'
+import { setSetting } from '@/lib/settings'
 
 // Database backups as a compressed JSON export of every table — works with
 // any database (Postgres/Supabase or SQLite). Stored in BACKUP_DIR (default
@@ -13,7 +13,6 @@ export const BACKUP_DIR = process.env.BACKUP_DIR ?? path.join(process.cwd(), 'ba
 // on demand instead of being stored, and the daily automatic backup is off.
 export const PERSISTENT_STORAGE = !process.env.VERCEL && process.env.BACKUP_STORAGE !== 'none'
 const KEEP = Number(process.env.BACKUP_KEEP ?? 14)
-const DAY = 24 * 60 * 60 * 1000
 
 // Tables in an order that satisfies foreign keys when restoring.
 export const BACKUP_TABLES = [
@@ -72,14 +71,6 @@ export async function listBackups() {
 async function prune() {
   const files = await listBackups()
   for (const f of files.slice(KEEP)) await unlink(path.join(/* turbopackIgnore: true */ BACKUP_DIR, f.file)).catch(() => undefined)
-}
-
-// Daily automatic backup (checked whenever the app is in use).
-export async function maybeAutoBackup() {
-  if (!PERSISTENT_STORAGE) return null
-  const last = Number(await getSetting('lastBackupAt'))
-  if (Number.isFinite(last) && Date.now() - last < DAY) return null
-  return createBackup().catch(() => null)
 }
 
 export function isValidBackupName(name: string) {

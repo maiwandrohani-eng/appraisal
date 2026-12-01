@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { isTopLevel } from '@/lib/org'
 import { db } from '@/lib/db'
 import { ensureSeeded } from '@/lib/seed'
-import { hashPassword, sessionForUser, signToken } from '@/lib/auth'
+import { hashPassword, sessionForUser, setSessionCookie, signToken } from '@/lib/auth'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -66,5 +66,5 @@ export async function POST(request: Request) {
   })
 
   const session = await sessionForUser(user.id)
-  return NextResponse.json({ token: signToken(user.id), session })
+  return setSessionCookie(NextResponse.json({ session }), signToken(user.id))
 }

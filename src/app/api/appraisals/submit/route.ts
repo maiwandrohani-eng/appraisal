@@ -174,7 +174,6 @@ export async function POST(request: Request) {
     routedTo: reviews.map((r) => ({
       relationship: r.relationship,
       relationshipLabel: RELATIONSHIP_LABELS[r.relationship] ?? r.relationship,
-      reviewerName: r.reviewer.fullName,
       status: r.status,
     })),
     notApplicable,

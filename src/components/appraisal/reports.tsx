@@ -6,7 +6,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { api, getToken } from '@/lib/client'
+import { api } from '@/lib/client'
 import { EmptyState } from './shared'
 
 type ReportData = {
@@ -46,7 +46,7 @@ function Sized({ children }: { children: (width: number, height: number) => Reac
 
 // Download a CSV export from an authenticated API route.
 export async function downloadCsv(path: string, fallbackName: string) {
-  const res = await fetch(path, { headers: { Authorization: `Bearer ${getToken()}` } })
+  const res = await fetch(path, { cache: 'no-store' })
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'Export failed')
   const name = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? fallbackName
   const url = URL.createObjectURL(await res.blob())

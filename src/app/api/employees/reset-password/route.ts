@@ -1,11 +1,12 @@
+import { randomBytes } from 'crypto'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { ensureSeeded } from '@/lib/seed'
-import { DEFAULT_EMPLOYEE_PASSWORD, hashPassword, isResponse, requireHRorAdmin } from '@/lib/auth'
+import { hashPassword, isResponse, requireHRorAdmin } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 
 // POST /api/employees/reset-password — HR/Admin resets an employee's password
-// back to the default (inara2024). The employee is told in person.
+// to a unique random temporary password. The value is shown to HR once.
 export async function POST(request: Request) {
   await ensureSeeded()
   const session = await requireHRorAdmin(request)
@@ -18,10 +19,11 @@ export async function POST(request: Request) {
   if (!employee.user)
     return NextResponse.json({ error: 'This employee has not activated an account yet.' }, { status: 409 })
 
+  const temporaryPassword = randomBytes(24).toString('base64url')
   await db.user.update({
     where: { id: employee.user.id },
-    data: { passwordHash: hashPassword(DEFAULT_EMPLOYEE_PASSWORD) },
+    data: { passwordHash: hashPassword(temporaryPassword) },
   })
   await audit(session, 'PASSWORD_RESET_BY_HR', employee.fullName)
-  return NextResponse.json({ ok: true, email: employee.user.email })
+  return NextResponse.json({ ok: true, email: employee.user.email, temporaryPassword })
 }

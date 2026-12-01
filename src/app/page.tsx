@@ -34,7 +34,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
-import { api, setToken } from '@/lib/client'
+import { api, clearLegacyToken } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { AdminSettings } from '@/components/appraisal/admin-settings'
 import { HistoryTab } from '@/components/appraisal/history-tab'
@@ -109,7 +109,7 @@ export default function Home() {
   const loadSession = useCallback(async (): Promise<Session | null> => {
     try {
       const res = await api<{ session: Session | null }>('/api/auth/me')
-      if (!res.session) setToken(null)
+      clearLegacyToken()
       setSession(res.session)
       if (res.session) {
         await loadDirectory()
@@ -182,8 +182,9 @@ export default function Home() {
     setRefreshKey((k) => k + 1)
   }
 
-  function signOut() {
-    setToken(null)
+  async function signOut() {
+    await api('/api/auth/logout', { method: 'POST' }).catch(() => undefined)
+    clearLegacyToken()
     setSession(null)
     setDirectory([])
     setReviews([])
@@ -206,8 +207,8 @@ export default function Home() {
   }
 
   async function changePassword() {
-    if (pwNew.length < 6) {
-      toast({ title: 'Password too short', description: 'Use at least 6 characters.', variant: 'destructive' })
+    if (pwNew.length < 12) {
+      toast({ title: 'Password too short', description: 'Use at least 12 characters.', variant: 'destructive' })
       return
     }
     if (pwNew !== pwConfirm) {
@@ -406,10 +407,10 @@ export default function Home() {
 
       {/* Change password */}
       <Dialog open={pwOpen} onOpenChange={setPwOpen}>
-        <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Change my password</DialogTitle>
-            <DialogDescription>Use at least 6 characters. Ask HR to reset it if you forget it.</DialogDescription>
+          <DialogDescription>Use at least 12 characters. Ask HR to reset it if you forget it.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <div className="space-y-1.5">

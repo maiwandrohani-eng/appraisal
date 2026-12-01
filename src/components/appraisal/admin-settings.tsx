@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { CalendarCheck, Crown, Database, Download, HardDrive, Info, Loader2, Mail, RotateCcw, ShieldAlert } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import { getToken } from '@/lib/client'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -240,8 +239,7 @@ function EligibilitySetting() {
 
 type Backup = { file: string; size: number; createdAt: string }
 
-// Database backups: a full export, downloadable on demand anywhere; on hosts
-// with lasting storage also kept automatically every day.
+// Portable database export. Supabase Pro also provides its own daily backups.
 function BackupsPanel() {
   const { toast } = useToast()
   const [data, setData] = useState<{ persistent: boolean; dir: string; lastBackupAt: string | null; backups: Backup[] } | null>(null)
@@ -265,7 +263,7 @@ function BackupsPanel() {
   }
   async function download(file: string | null) {
     const res = await fetch(file ? `/api/admin/backups/${file}` : '/api/admin/backups/download', {
-      headers: { Authorization: `Bearer ${getToken()}` },
+      cache: 'no-store',
     })
     if (!res.ok) return toast({ title: 'Download failed', variant: 'destructive' })
     const url = URL.createObjectURL(await res.blob())
@@ -285,9 +283,7 @@ function BackupsPanel() {
               <HardDrive className="h-4 w-4 text-brand-700" /> Backups
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {data?.persistent
-                ? `A full export of all data is taken automatically once a day while the app is in use; the newest 14 are kept in ${data.dir}.`
-                : 'This host has no lasting storage, so backups are not stored here — download one regularly (e.g. weekly) and keep it somewhere safe. Also check your database provider’s own backups.'}{' '}
+              {'Supabase Pro takes daily database backups and keeps seven days; confirm restore points in Supabase → Database → Backups. This app’s downloadable archive is manual. Save copies outside Supabase when you need portable backups. '}
               To restore, run <code>npx tsx scripts/restore-backup.ts &lt;file&gt; --yes</code> (this replaces all current data).
             </p>
           </div>

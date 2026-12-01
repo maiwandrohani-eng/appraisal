@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BadgeCheck,
   Building2,
+  Copy,
   Download,
   FileUp,
   KeyRound,
@@ -112,6 +113,7 @@ export function EmployeeDirectory({
   const [importText, setImportText] = useState('')
   const [importing, setImporting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<DirectoryEmployee | null>(null)
+  const [resetCredential, setResetCredential] = useState<{ name: string; email: string; password: string } | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const load = useCallback(async () => {
@@ -220,14 +222,11 @@ export function EmployeeDirectory({
 
   async function resetPassword(e: DirectoryEmployee) {
     try {
-      const res = await api<{ email: string }>('/api/employees/reset-password', {
+      const res = await api<{ email: string; temporaryPassword: string }>('/api/employees/reset-password', {
         method: 'POST',
         body: JSON.stringify({ employeeId: e.id }),
       })
-      toast({
-        title: 'Password reset',
-        description: `${e.fullName}'s password was reset to the default (inara2024) for ${res.email}.`,
-      })
+      setResetCredential({ name: e.fullName, email: res.email, password: res.temporaryPassword })
     } catch (err) {
       toast({ title: 'Could not reset the password', description: (err as Error).message, variant: 'destructive' })
     }
@@ -749,6 +748,27 @@ export function EmployeeDirectory({
             <Button onClick={() => confirmLeave && setActive(confirmLeave, false)}>
               <UserX className="mr-1.5 h-4 w-4" /> Mark as left
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirmation */}
+      <Dialog open={!!resetCredential} onOpenChange={(open) => !open && setResetCredential(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Temporary password for {resetCredential?.name}</DialogTitle>
+            <DialogDescription>
+              This unique password is shown once. Share it securely with {resetCredential?.email}, then ask them to change it after signing in.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-2">
+            <Input readOnly value={resetCredential?.password ?? ''} className="font-mono" />
+            <Button type="button" variant="outline" onClick={() => resetCredential && navigator.clipboard.writeText(resetCredential.password)}>
+              <Copy className="mr-1.5 h-4 w-4" /> Copy
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setResetCredential(null)}>Done</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

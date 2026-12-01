@@ -1,17 +1,14 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { maybeAutoBackup } from '@/lib/backup'
 import { runReminders } from '@/lib/reminders'
 import { isResponse, requireSession } from '@/lib/auth'
 
 // GET /api/notifications — my latest notifications and unread count. Polled
-// by the app, so it also runs housekeeping: reminders (at most every 6 hours)
-// and the daily database backup.
+// by the app, so it also runs reminder housekeeping (at most every 6 hours).
 export async function GET(request: Request) {
   const session = await requireSession(request)
   if (isResponse(session)) return session
   await runReminders().catch(() => undefined)
-  await maybeAutoBackup()
 
   if (!session.employeeId) return NextResponse.json({ notifications: [], unread: 0 })
   const [notifications, unread] = await Promise.all([

@@ -7,9 +7,6 @@ const nextConfig: NextConfig = {
   // dev mode (removes the "Cross origin request detected" dev warning).
   allowedDevOrigins: ["*.space-z.ai"],
   /* config options here */
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   reactStrictMode: false,
 };
 

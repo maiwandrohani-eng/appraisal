@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
-import { api, setToken } from '@/lib/client'
+import { api } from '@/lib/client'
 import { ActivationFlow, type LoginSession } from './activation'
 
 // ============================================================
@@ -83,11 +83,10 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
     }
     setSubmitting(true)
     try {
-      const res = await api<{ token: string; session: LoginSession }>('/api/auth/login', {
+      const res = await api<{ session: LoginSession }>('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email: nextEmail, password: nextPassword }),
       })
-      setToken(res.token)
       onLoggedIn(res.session)
     } catch (err) {
       setError((err as Error).message)
@@ -121,6 +120,10 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
 
   async function setNewPassword() {
     setError(null)
+    if (newPw.length < 12) {
+      setError('Use at least 12 characters.')
+      return
+    }
     if (newPw !== newPw2) {
       setError('The two passwords do not match.')
       return
@@ -220,7 +223,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
                     <Input id="reset-2" type="password" value={newPw2} onChange={(e) => setNewPw2(e.target.value)} autoComplete="new-password" />
                   </div>
                   {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-                  <Button className="w-full" onClick={setNewPassword} disabled={submitting || newPw.length < 6}>
+                  <Button className="w-full" onClick={setNewPassword} disabled={submitting || newPw.length < 12}>
                     {t('setPassword')}
                   </Button>
                   <Button variant="ghost" className="w-full" onClick={() => { setMode('signin'); setError(null); window.history.replaceState(null, '', window.location.pathname) }}>

@@ -62,14 +62,10 @@ type AppraisalState = {
   nextLevelApproverName: string | null
   nextLevelApprovedAt: string | null
   finalScore: number | null
-  proposedRaise: number | null
   reviews: {
     id: string
     relationship: 'SUPERVISOR' | 'PEER' | 'SUPERVISEE'
     status: string
-    reviewerName: string
-    reviewerPosition: string
-    timeSpent: string | null
     score: number | null
     ratings: Ratings | null
     comments: SectionComments | null
@@ -237,7 +233,7 @@ export function SelfAssessment({
     if (!me) return
     setSubmitting(true)
     try {
-      const res = await api<{ routedTo: { relationshipLabel: string; reviewerName: string }[]; notApplicable: string[] }>(
+      const res = await api<{ routedTo: { relationshipLabel: string }[]; notApplicable: string[] }>(
         '/api/appraisals/submit',
         {
           method: 'POST',
@@ -255,7 +251,7 @@ export function SelfAssessment({
       )
       toast({
         title: 'Self-assessment submitted',
-        description: `Routed to ${res.routedTo.map((r) => `${r.reviewerName} (${r.relationshipLabel.toLowerCase()})`).join(', ')}.`,
+        description: `Routed to your ${res.routedTo.map((r) => r.relationshipLabel.toLowerCase()).join(', ')} reviewers. Their identities and feedback stay confidential.`,
       })
       await load()
     } catch (err) {

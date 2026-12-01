@@ -100,7 +100,6 @@ export async function GET(request: Request) {
       submittedAt: appraisal.submittedAt,
       completedAt: appraisal.completedAt,
       finalScore: appraisal.finalScore,
-      proposedRaise: appraisal.proposedRaise,
       supervisorSignedAt: supervisorReview?.completedAt ?? null,
       // Development and close-out (discussion → acknowledgement → next level)
       careerGoals: appraisal.careerGoals,
@@ -117,15 +116,14 @@ export async function GET(request: Request) {
         id: r.id,
         relationship: r.relationship,
         status: r.status,
-        reviewerName: r.reviewer.fullName,
-        reviewerPosition: r.reviewer.position,
-        timeSpent: r.timeSpent,
-        score: r.status === 'COMPLETED' ? averageRatings(JSON.parse(r.ratings || '{}') as Ratings) : null,
+        score: appraisal.status === 'COMPLETED' && r.status === 'COMPLETED'
+          ? averageRatings(JSON.parse(r.ratings || '{}') as Ratings)
+          : null,
         // Per-item ratings by relationship (identity stays confidential — the
         // UI shows them labelled by relationship, never by reviewer name).
-        ratings: r.status === 'COMPLETED' ? (JSON.parse(r.ratings || '{}') as Ratings) : null,
-        comments: r.status === 'COMPLETED' ? parseComments(r.comments) : null,
-        completedAt: r.completedAt,
+        ratings: appraisal.status === 'COMPLETED' && r.status === 'COMPLETED' ? (JSON.parse(r.ratings || '{}') as Ratings) : null,
+        comments: appraisal.status === 'COMPLETED' && r.status === 'COMPLETED' ? parseComments(r.comments) : null,
+        completedAt: appraisal.status === 'COMPLETED' ? r.completedAt : null,
       })),
     },
   })

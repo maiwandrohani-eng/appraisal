@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
-import { api, setToken } from '@/lib/client'
+import { api } from '@/lib/client'
 import { Initials, type EmployeeDTO } from './shared'
 import { PersonPicker } from './person-picker'
 
@@ -105,11 +105,10 @@ export function ActivationFlow({ onDone, compact = false }: { onDone: (session: 
     }
     setSubmitting(true)
     try {
-      const res = await api<{ token: string; session: LoginSession }>('/api/auth/activate', {
+      const res = await api<{ session: LoginSession }>('/api/auth/activate', {
         method: 'POST',
         body: JSON.stringify({ employeeId: selected.id, email, password, supervisorId, phone }),
       })
-      setToken(res.token)
       toast({
         title: `Welcome, ${selected.fullName.split(' ')[0]}!`,
         description: 'Your account is active. Continue to your 360° appraisal.',
