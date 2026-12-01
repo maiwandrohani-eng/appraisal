@@ -682,7 +682,7 @@ function SubmittedView({ appraisal, onChanged }: { appraisal: AppraisalState; on
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: total ? `${(done / total) * 100}%` : '0%' }} />
+              <div className="h-full rounded-full bg-brand-700 transition-all" style={{ width: total ? `${(done / total) * 100}%` : '0%' }} />
             </div>
           </div>
 

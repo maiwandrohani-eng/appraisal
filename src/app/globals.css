@@ -16,19 +16,19 @@
   --color-inara-cyan: #54c8e7;
   --color-inara-green: #58c0a5;
 
-  /* Brand scale built on the logo magenta (500). 700 is the primary
-     action color — white text on it passes WCAG AA. */
-  --color-brand-50: #fdf1f7;
-  --color-brand-100: #fbdfee;
-  --color-brand-200: #f7bedc;
-  --color-brand-300: #f090c2;
-  --color-brand-400: #e753a0;
-  --color-brand-500: #de1582;
-  --color-brand-600: #cb1376;
-  --color-brand-700: #ae1066;
-  --color-brand-800: #8b0d52;
-  --color-brand-900: #640a3c;
-  --color-brand-950: #3b0623;
+  /* Brand scale built on INARA teal #4DBFA9 (500). 700 is the primary
+     action color — white text on it passes WCAG AA (4.9:1). */
+  --color-brand-50: #effaf7;
+  --color-brand-100: #d5f2eb;
+  --color-brand-200: #ace5d8;
+  --color-brand-300: #7dd4c2;
+  --color-brand-400: #5ec8b3;
+  --color-brand-500: #4dbfa9;
+  --color-brand-600: #349e8a;
+  --color-brand-700: #287d6e;
+  --color-brand-800: #22665a;
+  --color-brand-900: #1d524a;
+  --color-brand-950: #0c2e29;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -66,39 +66,39 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.985 0.003 345);
-  --foreground: oklch(0.22 0.02 300);
+  --background: oklch(0.985 0.003 175);
+  --foreground: oklch(0.22 0.02 200);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.02 300);
+  --card-foreground: oklch(0.22 0.02 200);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.02 300);
-  /* INARA brand: logo magenta (brand-700 for contrast) */
-  --primary: #ae1066;
-  --primary-foreground: oklch(0.99 0.005 345);
-  --secondary: oklch(0.965 0.008 345);
-  --secondary-foreground: oklch(0.32 0.03 320);
-  --muted: oklch(0.965 0.005 345);
-  --muted-foreground: oklch(0.50 0.015 310);
-  --accent: oklch(0.96 0.02 345);
-  --accent-foreground: oklch(0.32 0.06 350);
+  --popover-foreground: oklch(0.22 0.02 200);
+  /* INARA brand: teal #4DBFA9 (brand-700 #287D6E for contrast) */
+  --primary: #287d6e;
+  --primary-foreground: oklch(0.99 0.005 175);
+  --secondary: oklch(0.965 0.008 175);
+  --secondary-foreground: oklch(0.32 0.03 190);
+  --muted: oklch(0.965 0.005 175);
+  --muted-foreground: oklch(0.50 0.015 195);
+  --accent: oklch(0.96 0.02 175);
+  --accent-foreground: oklch(0.32 0.06 175);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.915 0.008 345);
-  --input: oklch(0.915 0.008 345);
-  --ring: #de1582;
+  --border: oklch(0.915 0.008 175);
+  --input: oklch(0.915 0.008 175);
+  --ring: #4dbfa9;
   /* Charts use the four logo colors */
-  --chart-1: #de1582;
+  --chart-1: #4dbfa9;
   --chart-2: #54c8e7;
   --chart-3: #58c0a5;
   --chart-4: #ffd140;
-  --chart-5: #8b0d52;
-  --sidebar: oklch(0.99 0.003 345);
-  --sidebar-foreground: oklch(0.24 0.02 300);
-  --sidebar-primary: #ae1066;
-  --sidebar-primary-foreground: oklch(0.99 0.005 345);
-  --sidebar-accent: oklch(0.96 0.015 345);
-  --sidebar-accent-foreground: oklch(0.30 0.04 340);
-  --sidebar-border: oklch(0.915 0.008 345);
-  --sidebar-ring: #de1582;
+  --chart-5: #22665a;
+  --sidebar: oklch(0.99 0.003 175);
+  --sidebar-foreground: oklch(0.24 0.02 200);
+  --sidebar-primary: #287d6e;
+  --sidebar-primary-foreground: oklch(0.99 0.005 175);
+  --sidebar-accent: oklch(0.96 0.015 175);
+  --sidebar-accent-foreground: oklch(0.30 0.04 180);
+  --sidebar-border: oklch(0.915 0.008 175);
+  --sidebar-ring: #4dbfa9;
 }
 
 .dark {
@@ -108,7 +108,7 @@
   --card-foreground: oklch(0.93 0.01 190);
   --popover: oklch(0.235 0.022 235);
   --popover-foreground: oklch(0.93 0.01 190);
-  --primary: #e753a0;
+  --primary: #5ec8b3;
   --primary-foreground: oklch(0.17 0.03 220);
   --secondary: oklch(0.29 0.025 230);
   --secondary-foreground: oklch(0.88 0.01 190);
@@ -119,7 +119,7 @@
   --destructive: oklch(0.65 0.19 25);
   --border: oklch(0.32 0.02 230);
   --input: oklch(0.34 0.02 230);
-  --ring: #e753a0;
+  --ring: #5ec8b3;
   --chart-1: oklch(0.74 0.10 178);
   --chart-2: oklch(0.80 0.11 165);
   --chart-3: oklch(0.62 0.08 220);
@@ -177,11 +177,11 @@
   background: transparent;
 }
 .inara-scroll::-webkit-scrollbar-thumb {
-  background: oklch(0.75 0.03 345 / 0.5);
+  background: oklch(0.75 0.03 175 / 0.5);
   border-radius: 3px;
 }
 .inara-scroll::-webkit-scrollbar-thumb:hover {
-  background: oklch(0.65 0.08 350 / 0.7);
+  background: oklch(0.65 0.08 175 / 0.7);
 }
 
 /* Professional print output for INARA appraisal reports */

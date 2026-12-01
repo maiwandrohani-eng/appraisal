@@ -60,7 +60,7 @@ export function NotificationBell({ onNavigate, refreshKey }: { onNavigate: (tab:
         <Button variant="outline" size="sm" className="relative h-10" aria-label={t('open')}>
           <Bell className="h-4 w-4" />
           {unread > 0 && (
-            <span className="absolute -end-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-[11px] font-bold text-white">
+            <span className="absolute -end-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-700 px-1 text-[11px] font-bold text-white">
               {unread > 99 ? '99+' : unread}
             </span>
           )}

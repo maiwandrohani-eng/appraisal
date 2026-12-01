@@ -367,7 +367,7 @@ function ThreadCard({
         <div>
           <p className="flex items-center gap-2 font-semibold">
             {title}
-            {unread && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">New</span>}
+            {unread && <span className="rounded-full bg-brand-700 px-2 py-0.5 text-[10px] font-bold uppercase text-white">New</span>}
           </p>
           <p className="text-xs text-muted-foreground">{subtitle}</p>
         </div>

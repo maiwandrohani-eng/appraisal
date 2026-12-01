@@ -18,10 +18,10 @@ type ReportData = {
 }
 
 // Single-series charts: one brand hue; text stays in text colors.
-const MARK = '#cb1376' // brand-600
-const GRID = 'oklch(0.915 0.008 345)'
-const AXIS = { fontSize: 12, fill: 'oklch(0.50 0.015 310)' }
-const tooltipStyle = { borderRadius: 8, border: '1px solid oklch(0.915 0.008 345)', fontSize: 12 }
+const MARK = '#287d6e' // brand-700 (teal)
+const GRID = 'oklch(0.915 0.008 175)'
+const AXIS = { fontSize: 12, fill: 'oklch(0.50 0.015 195)' }
+const tooltipStyle = { borderRadius: 8, border: '1px solid oklch(0.915 0.008 175)', fontSize: 12 }
 
 // Measures its box and redraws the chart at that exact size (more reliable
 // than auto-sizing when the layout settles after the first render).
@@ -122,7 +122,7 @@ export function Reports({ refreshKey }: { refreshKey: number }) {
                   <XAxis type="number" domain={[0, 100]} tick={AXIS} axisLine={false} tickLine={false} />
                   <YAxis type="category" dataKey="department" width={150} tick={AXIS} axisLine={false} tickLine={false} />
                   <Tooltip
-                    cursor={{ fill: 'oklch(0.96 0.015 345)' }}
+                    cursor={{ fill: 'oklch(0.96 0.015 175)' }}
                     contentStyle={tooltipStyle}
                     formatter={(v: number, _n, p) => [`${v}% (${p.payload.completed}/${p.payload.eligible})`, 'Completed']}
                   />
@@ -166,7 +166,7 @@ export function Reports({ refreshKey }: { refreshKey: number }) {
                   <CartesianGrid vertical={false} stroke={GRID} />
                   <XAxis dataKey="band" tick={AXIS} axisLine={false} tickLine={false} />
                   <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} width={28} />
-                  <Tooltip cursor={{ fill: 'oklch(0.96 0.015 345)' }} contentStyle={tooltipStyle} formatter={(v: number) => [v, 'Employees']} />
+                  <Tooltip cursor={{ fill: 'oklch(0.96 0.015 175)' }} contentStyle={tooltipStyle} formatter={(v: number) => [v, 'Employees']} />
                   <Bar isAnimationActive={false} dataKey="count" fill={MARK} radius={[4, 4, 0, 0]} barSize={40} />
                 </BarChart>
               )}</Sized>
