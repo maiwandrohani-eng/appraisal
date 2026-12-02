@@ -22,13 +22,26 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     cache: 'no-store',
   })
   const text = await res.text()
-  const data = text ? JSON.parse(text) : {}
+  let data: unknown = {}
+  try {
+    data = text ? JSON.parse(text) : {}
+  } catch {
+    // Not JSON (e.g. a platform error page or a timeout): report it plainly.
+    data = { error: res.ok ? 'The server sent an unexpected response.' : `The server is not responding properly (error ${res.status}). Please try again.` }
+    if (res.ok) throw new ApiError((data as { error: string }).error, res.status)
+  }
   if (!res.ok) {
+    // An expired or revoked session: tell the page to return to sign-in.
+    // (A wrong password on the sign-in form is also a 401 — not a session issue.)
+    if (res.status === 401 && !path.startsWith('/api/auth/') && typeof window !== 'undefined')
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
     const message = (data as { error?: string }).error || `Request failed (${res.status})`
     throw new ApiError(message, res.status)
   }
   return data as T
 }
+
+export const SESSION_EXPIRED_EVENT = 'inara:session-expired'
 
 // Downloads a file (e.g. the employee-directory CSV export) with the auth
 // token attached, then triggers a browser save.

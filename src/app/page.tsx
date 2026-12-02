@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   BarChart3,
@@ -37,7 +37,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
-import { api, clearLegacyToken } from '@/lib/client'
+import { api, clearLegacyToken, SESSION_EXPIRED_EVENT } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { AdminSettings } from '@/components/appraisal/admin-settings'
 import { HistoryTab } from '@/components/appraisal/history-tab'
@@ -99,6 +99,10 @@ export default function Home() {
   const [pwSaving, setPwSaving] = useState(false)
 
   const me = session?.employee ?? null
+  const signedIn = useRef(false)
+  useEffect(() => {
+    signedIn.current = !!session
+  }, [session])
   const role = session?.role ?? 'EMPLOYEE'
 
   // ---- session bootstrap ------------------------------------------------
@@ -135,6 +139,29 @@ export default function Home() {
       setBooting(false)
     })()
   }, [])
+
+  // Session expired (8 hours) or was ended elsewhere, e.g. after a password
+  // change: go back to the sign-in screen instead of failing on every screen.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onExpired = () => {
+      // Several requests fail together: show one message, after the screens'
+      // own "could not load" errors so it replaces them.
+      if (signedIn.current) {
+        clearTimeout(timer)
+        timer = setTimeout(() => toast({ title: 'Your session has expired', description: 'Please sign in again to continue.' }), 400)
+      }
+      signedIn.current = false
+      setSession(null)
+      setDirectory([])
+      setReviews([])
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    }
+  }, [toast])
 
   // ---- my review tasks ----------------------------------------------------
   const loadReviews = useCallback(async (employeeId: string | null) => {
