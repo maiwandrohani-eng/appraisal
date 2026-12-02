@@ -3,6 +3,10 @@
 import { FORM_SECTIONS, GOAL_OPTIONS, RATING_SCALE, RELATIONSHIP_LABELS, TIME_SPENT_OPTIONS, sectionScore } from '@/lib/constants'
 import type { Goal, Ratings, SectionComments } from '@/lib/constants'
 import { cn } from '@/lib/utils'
+import { useState } from 'react'
+import { HelpCircle } from 'lucide-react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ITEM_HELP, SECTION_HELP, type Help } from '@/lib/form-help'
 
 // ============================================================
 // Shared types used across the appraisal views
@@ -223,6 +227,49 @@ export function RatingControl({
 // One competency section of the form (editable) — all items rated
 // 1–5 plus the "Your comments" box, exactly as on the paper form.
 // ------------------------------------------------------------
+// "?" help: opens on hover (mouse), tap (touch) or keyboard focus and shows
+// what the statement means and an example.
+export function HelpTip({ help, label }: { help: Help | undefined; label: string }) {
+  const [open, setOpen] = useState(false)
+  if (!help) return null
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`What does “${label}” mean?`}
+          onMouseEnter={() => setOpen(true)}
+          onMouseLeave={() => setOpen(false)}
+          onClick={(e) => {
+            e.preventDefault()
+            setOpen((o) => !o)
+          }}
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+        >
+          <HelpCircle className="h-4 w-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="start"
+        className="w-80 space-y-2 p-3 text-sm"
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        <p>
+          <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">What it means</span>
+          {help.meaning}
+        </p>
+        <p>
+          <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">For example</span>
+          {help.example}
+        </p>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 export function SectionEditor({
   sectionKey,
   index,
@@ -249,6 +296,9 @@ export function SectionEditor({
             {index}
           </span>
           {section.title}
+          <span className="ms-1.5 inline-flex align-middle">
+            <HelpTip help={SECTION_HELP[section.key]} label={section.title} />
+          </span>
         </h3>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>
@@ -260,7 +310,10 @@ export function SectionEditor({
       <div className="divide-y">
         {section.items.map((item) => (
           <div key={item.key} className="flex flex-col gap-1.5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <p className="text-sm leading-snug">{item.text}</p>
+            <p className="flex items-start gap-1.5 text-sm leading-snug">
+              <span>{item.text}</span>
+              <HelpTip help={ITEM_HELP[item.key]} label={item.text} />
+            </p>
             <div className="shrink-0">
               <RatingControl size="sm" value={ratings[item.key] ?? null} onChange={(v) => onRate(item.key, v)} />
             </div>
