@@ -16,6 +16,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { api } from '@/lib/client'
 import { CyclesPanel } from './cycles-panel'
+import { ScoringSettings } from './scoring-settings'
 import type { EmployeeDTO } from './shared'
 import { PersonPicker } from './person-picker'
 
@@ -73,20 +74,23 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
 
       <OutboxPanel />
 
+      <ScoringSettings />
+
       <Card>
-        <CardContent className="space-y-3 p-5 text-sm">
-          <h3 className="font-semibold">Platform</h3>
-          <div className="grid gap-2 text-muted-foreground">
+        <CardContent className="space-y-2 p-5 text-sm">
+          <h3 className="font-semibold">Roles</h3>
+          <div className="grid gap-1.5 text-muted-foreground">
             <p>
-              <span className="font-medium text-foreground">Scoring weights:</span> supervisor 40% · colleague 25% · direct report 25% ·
-              self 10% — re-normalized when a perspective is not applicable.
+              <span className="font-medium text-foreground">Employee</span> — own appraisal, goals, reviews to complete, feedback and development.
             </p>
             <p>
-              <span className="font-medium text-foreground">Raise proposal:</span> deterministic mapping from the final score to 1–5%.
+              <span className="font-medium text-foreground">HR</span> — everything an employee has, plus the HR dashboard, raise decisions,
+              goal-plan follow-up, reports, corrections, development programs and the directory. Give someone HR access with the “HR staff
+              member” switch in the Employee Directory.
             </p>
             <p>
-              <span className="font-medium text-foreground">Roles:</span> EMPLOYEE (appraisal tabs) · HR (dashboard + directory + final
-              forms) · ADMIN (directory + settings).
+              <span className="font-medium text-foreground">Administrator</span> — directory, settings, corrections, development programs and
+              the audit log. Cannot see appraisal answers, scores or salaries.
             </p>
           </div>
         </CardContent>

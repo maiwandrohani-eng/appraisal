@@ -6,6 +6,9 @@ import {
   BarChart3,
   ClipboardCheck,
   FileSignature,
+  GraduationCap,
+  Sprout,
+  Wrench,
   Languages,
   ListChecks,
   Network,
@@ -53,6 +56,8 @@ import { TeamOverview } from '@/components/appraisal/team-overview'
 import { HRGoalPlans } from '@/components/appraisal/hr-goal-plans'
 import { Reports } from '@/components/appraisal/reports'
 import { AuditLog } from '@/components/appraisal/audit-log'
+import { Corrections } from '@/components/appraisal/corrections'
+import { DevelopmentManage, MyDevelopment } from '@/components/appraisal/development'
 import { useLocale } from '@/components/i18n-provider'
 
 // ============================================================
@@ -264,12 +269,16 @@ export default function Home() {
           { key: 'hr-goals', label: t('nav.hrGoals'), icon: ListChecks },
           { key: 'reports', label: t('nav.reports'), icon: BarChart3 },
           { key: 'directory', label: t('nav.directory'), icon: Users },
+          { key: 'dev-manage', label: t('nav.devManage'), icon: GraduationCap },
+          { key: 'corrections', label: t('nav.corrections'), icon: Wrench },
           { key: 'audit', label: t('nav.audit'), icon: ScrollText },
         ] }]
       : []),
     ...(role === 'ADMIN'
       ? [{ title: t('nav.adminGroup'), items: [
           { key: 'directory', label: t('nav.directory'), icon: Users },
+          { key: 'dev-manage', label: t('nav.devManage'), icon: GraduationCap },
+          { key: 'corrections', label: t('nav.corrections'), icon: Wrench },
           { key: 'audit', label: t('nav.audit'), icon: ScrollText },
           { key: 'settings', label: t('nav.settings'), icon: Settings },
         ] }]
@@ -280,6 +289,7 @@ export default function Home() {
             { key: 'self', label: t('nav.self'), icon: UserRoundCheck },
             { key: 'goals', label: t('nav.goals'), icon: Target, badge: goalApprovals },
             { key: 'history', label: t('nav.history'), icon: History },
+            { key: 'development', label: t('nav.development'), icon: Sprout },
           ] },
           { title: t('nav.reviewsGroup'), items: [
             { key: 'manager', label: t('nav.manager'), icon: ClipboardCheck, badge: pendingManager },
@@ -380,6 +390,8 @@ export default function Home() {
           {tab === 'hr-goals' && role === 'HR' && <HRGoalPlans refreshKey={refreshKey} onChanged={refreshAll} />}
           {tab === 'reports' && role === 'HR' && <Reports refreshKey={refreshKey} />}
           {tab === 'audit' && (role === 'HR' || role === 'ADMIN') && <AuditLog refreshKey={refreshKey} />}
+          {tab === 'corrections' && (role === 'HR' || role === 'ADMIN') && <Corrections refreshKey={refreshKey} onChanged={refreshAll} />}
+          {tab === 'dev-manage' && (role === 'HR' || role === 'ADMIN') && <DevelopmentManage directory={directory} refreshKey={refreshKey} />}
           {isEmployeeLike && me && (
             <>
               {tab === 'self' && (
@@ -392,6 +404,7 @@ export default function Home() {
               {tab === 'history' && <HistoryTab me={me} refreshKey={refreshKey} />}
               {tab === 'signoffs' && <SignOffs me={me} refreshKey={refreshKey} onChanged={refreshAll} />}
               {tab === 'team' && <TeamOverview refreshKey={refreshKey} />}
+              {tab === 'development' && <MyDevelopment me={me} refreshKey={refreshKey} />}
             </>
           )}
         </div>

@@ -31,6 +31,9 @@ export const BACKUP_TABLES = [
   'emailOutbox',
   'auditLog',
   'passwordReset',
+  'developmentItem',
+  'developmentAssignment',
+  'authRateLimit',
 ] as const
 
 type Delegate = { findMany: () => Promise<unknown[]> }

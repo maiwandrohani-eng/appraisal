@@ -194,21 +194,10 @@ export const TIME_SPENT_OPTIONS: { value: string; label: string }[] = [
 // Weighting of the four perspectives in the final score. When a component is
 // not applicable (e.g. the employee has no direct reports), the remaining
 // weights are re-normalized proportionally.
-export const WEIGHTS = { supervisor: 40, peer: 25, supervisee: 25, self: 10 } as const
-
 export const RELATIONSHIP_LABELS: Record<string, string> = {
   SUPERVISOR: 'Supervisor',
   PEER: 'Colleague (same supervisor)',
   SUPERVISEE: 'Direct report (upward)',
-}
-
-// Deterministic 1–5% salary-raise proposal from the weighted final score.
-export function salaryPercentageForScore(score: number): number {
-  if (score < 2) return 1
-  if (score < 3) return 2
-  if (score < 3.5) return 3
-  if (score < 4.5) return 4
-  return 5
 }
 
 // Average over every rated item (1..5) of the 27-item form.

@@ -121,6 +121,25 @@ export async function runReminders(force = false): Promise<{ ran: boolean; sent:
     }
   }
 
+  // --- Development items due soon or overdue ---------------------------------
+  const devDue = await db.developmentAssignment.findMany({
+    where: {
+      status: { not: 'COMPLETED' },
+      employee: { active: true },
+      item: { status: 'ACTIVE', category: { not: 'FEEDBACK' }, dueDate: { not: null, lte: new Date(Date.now() + 3 * DAY) } },
+    },
+    include: { item: true },
+  })
+  for (const a of devDue) {
+    await notify(a.employeeId, {
+      kind: 'REMINDER',
+      title: `${a.item.required ? 'Required: ' : ''}${a.item.title}`,
+      body: `This development item ${dueText(a.item.dueDate!)}. Open My development to update your progress.`,
+      tab: 'development',
+      dedupeKey: `rem-dev:${a.id}:${week()}`,
+    })
+  }
+
   const after = await db.notification.count({ where: { kind: 'REMINDER' } })
   return { ran: true, sent: after - before }
 }

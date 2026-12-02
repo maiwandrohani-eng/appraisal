@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { cycleDTO, getCurrentCycle } from '@/lib/cycles'
 import { eligibility } from '@/lib/eligibility'
 import { isOverdue } from '@/lib/reminders'
+import { getScoringConfig, maxRaise } from '@/lib/scoring-config'
 import { averageRatings, type Goal, type Ratings, type SectionComments } from '@/lib/constants'
 import { employeeDTO } from '@/lib/serialize'
 import { isResponse, requireHR } from '@/lib/auth'
@@ -146,6 +147,7 @@ export async function GET(request: Request) {
     appraisals: rows,
     currentPeriod,
     currentCycle: cycle ? cycleDTO(cycle) : null,
+    scoring: await getScoringConfig().then((c) => ({ ...c, maxRaise: maxRaise(c) })),
     stats: {
       totalEmployees: employees.length,
       inProgress: currentRows.filter((r) => r.status === 'SUBMITTED').length,

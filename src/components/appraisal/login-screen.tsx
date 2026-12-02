@@ -53,7 +53,7 @@ const HOW_IT_WORKS = [
   { icon: <Users className="h-4 w-4" />, text: 'HR adds or imports employees into the directory' },
   { icon: <UserRoundPlus className="h-4 w-4" />, text: 'You sign in — first time, just search your name and continue' },
   { icon: <ClipboardList className="h-4 w-4" />, text: 'Complete the 360° form — routed to supervisor, colleague & report' },
-  { icon: <ShieldCheck className="h-4 w-4" />, text: 'HR reviews every final appraisal with a 1–5% raise proposal' },
+  { icon: <ShieldCheck className="h-4 w-4" />, text: 'HR reviews every final appraisal with a salary-raise proposal' },
 ]
 
 export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession) => void }) {

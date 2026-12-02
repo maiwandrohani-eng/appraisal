@@ -40,8 +40,9 @@ export async function GET(request: Request) {
     status: r.status,
     timeSpent: r.timeSpent,
     myScore: r.status === 'COMPLETED' ? averageRatings(parseJson<Ratings>(r.ratings, {})) : null,
-    myRatings: r.status === 'COMPLETED' ? parseJson<Ratings>(r.ratings, {}) : null,
-    myComments: r.status === 'COMPLETED' ? parseJson<SectionComments>(r.comments, {}) : null,
+    // The reviewer's own answers — also for a review HR reopened, so they can correct it.
+    myRatings: r.status !== 'SKIPPED' && r.ratings !== '{}' ? parseJson<Ratings>(r.ratings, {}) : null,
+    myComments: r.status !== 'SKIPPED' && r.comments ? parseJson<SectionComments>(r.comments, {}) : null,
     completedAt: r.completedAt,
     createdAt: r.createdAt,
     subject: employeeDTO(r.appraisal.employee),

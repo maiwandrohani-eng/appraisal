@@ -114,6 +114,7 @@ type HRData = {
     overdueReviews: number
     reviewsOnLeavers: number
   }
+  scoring: { weights: { supervisor: number; peer: number; supervisee: number; self: number }; maxRaise: number }
   notStartedEmployees: EmployeeDTO[]
   notEligibleEmployees: (EmployeeDTO & { reason: string })[]
 }
@@ -223,7 +224,8 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Confidential to HR: the final appraisals of all staff — the complete 360° form per employee, the weighted final score and the
-            automated salary-raise proposal (1–5%). Weights: supervisor 40%, colleague 25%, upward 25%, self 10% — re-normalized when a
+            automated salary-raise proposal. Weights: supervisor {data.scoring.weights.supervisor}%, colleague{' '}
+            {data.scoring.weights.peer}%, upward {data.scoring.weights.supervisee}%, self {data.scoring.weights.self}% — re-normalized when a
             perspective is not applicable. Click any row for the full appraisal.
           </p>
         </div>
@@ -376,7 +378,7 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetailId(null)}>
         <DialogContent className="max-h-[92vh] sm:max-w-3xl">
-          {detail && <HRDetail row={detail} onChanged={() => load(true)} />}
+          {detail && <HRDetail row={detail} maxRaise={data.scoring.maxRaise} onChanged={() => load(true)} />}
         </DialogContent>
       </Dialog>
     </div>
@@ -388,7 +390,7 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
 // self-assessment form and all three 360° reviews. HR sees reviewer
 // identities; the employee-facing views keep them confidential.
 // ------------------------------------------------------------------
-function HRDetail({ row, onChanged }: { row: HRRow; onChanged: () => void }) {
+function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; onChanged: () => void }) {
   const sorted = [...row.reviews].sort((a, b) => (RELATIONSHIP_ORDER[a.relationship] ?? 9) - (RELATIONSHIP_ORDER[b.relationship] ?? 9))
   const sup = sorted.find((r) => r.relationship === 'SUPERVISOR') ?? null
   const peer = sorted.find((r) => r.relationship === 'PEER') ?? null
@@ -479,7 +481,7 @@ function HRDetail({ row, onChanged }: { row: HRRow; onChanged: () => void }) {
             </div>
           )}
 
-          {row.status === 'COMPLETED' && <RaiseDecision row={row} onChanged={onChanged} />}
+          {row.status === 'COMPLETED' && <RaiseDecision row={row} maxRaise={maxRaise} onChanged={onChanged} />}
 
           {row.status === 'COMPLETED' && (
             <div className="space-y-3 rounded-xl border p-4">
@@ -744,10 +746,10 @@ function PendingReviewActions({ review, onChanged }: { review: HRReview; onChang
 }
 
 // ------------------------------------------------------------------
-// HR salary decision: approve the proposed raise, adjust it (0–5%) or
+// HR salary decision: approve the proposed raise, adjust it (0 to the top band) or
 // defer it. Adjustments and deferrals need a reason (audited).
 // ------------------------------------------------------------------
-function RaiseDecision({ row, onChanged }: { row: HRRow; onChanged: () => void }) {
+function RaiseDecision({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; onChanged: () => void }) {
   const { toast } = useToast()
   const [mode, setMode] = useState<'APPROVED' | 'ADJUSTED' | 'DEFERRED' | null>(null)
   const [percent, setPercent] = useState(String(row.proposedRaise ?? ''))
@@ -813,7 +815,7 @@ function RaiseDecision({ row, onChanged }: { row: HRRow; onChanged: () => void }
               {mode === 'ADJUSTED' ? (
                 <div className="space-y-1">
                   <Label htmlFor={`pct-${row.id}`} className="text-xs">Raise %</Label>
-                  <Input id={`pct-${row.id}`} type="number" min={0} max={5} step={0.5} value={percent} onChange={(e) => setPercent(e.target.value)} />
+                  <Input id={`pct-${row.id}`} type="number" min={0} max={maxRaise} step={0.5} value={percent} onChange={(e) => setPercent(e.target.value)} />
                 </div>
               ) : (
                 <span />

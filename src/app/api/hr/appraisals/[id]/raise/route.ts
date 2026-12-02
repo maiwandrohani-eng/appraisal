@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { audit } from '@/lib/audit'
 import { forbidden, isResponse, requireHR } from '@/lib/auth'
+import { getScoringConfig, maxRaise } from '@/lib/scoring-config'
 
 // POST /api/hr/appraisals/[id]/raise { status, percent, note } — HR decides
 // the salary raise for a finalized appraisal:
 //   APPROVED  the proposed % as is
-//   ADJUSTED  a different % (0–5), a note is required
+//   ADJUSTED  a different % (0 to the highest raise band), a note is required
 //   DEFERRED  no raise now (e.g. budget or probation), a note is required
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireHR(request)
@@ -26,8 +27,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (status === 'APPROVED') percent = a.proposedRaise
   else if (status === 'ADJUSTED') {
     percent = Number(body.percent)
-    if (!Number.isFinite(percent) || percent < 0 || percent > 5)
-      return NextResponse.json({ error: 'The raise must be between 0 and 5%.' }, { status: 400 })
+    const cap = maxRaise(await getScoringConfig())
+    if (!Number.isFinite(percent) || percent < 0 || percent > cap)
+      return NextResponse.json({ error: `The raise must be between 0 and ${cap}%.` }, { status: 400 })
     percent = Math.round(percent * 10) / 10
     if (!note) return NextResponse.json({ error: 'Please explain the adjustment.' }, { status: 400 })
   } else if (status === 'DEFERRED') {

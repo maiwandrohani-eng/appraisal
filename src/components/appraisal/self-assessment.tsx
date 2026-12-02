@@ -606,7 +606,7 @@ export function SelfAssessment({
               <p className="rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm text-brand-900">
                 On submit, your complete form is routed at the same time to your supervisor, one colleague who reports to the same
                 supervisor, and one of your direct reports. When all reviews are in, the weighted final result goes to the HR
-                dashboard with a proposed salary raise of 1–5%.
+                dashboard with a proposed salary raise.
               </p>
 
               <div className="space-y-2">

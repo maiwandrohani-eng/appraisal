@@ -2,6 +2,7 @@ import { db } from '@/lib/db'
 import type { Ratings } from '@/lib/constants'
 import { computeFinalResult } from '@/lib/scoring'
 import { notify } from '@/lib/notify'
+import { getScoringConfig } from '@/lib/scoring-config'
 
 // Finalize an appraisal once no review is still PENDING. Only COMPLETED
 // reviews are scored; SKIPPED ones (removed by HR) are left out and their
@@ -24,7 +25,8 @@ export async function finalizeIfDone(
         relationship: r.relationship,
         reviewerName: r.reviewer.fullName,
         ratings: JSON.parse(r.ratings || '{}') as Ratings,
-      }))
+      })),
+    await getScoringConfig()
   )
   await db.appraisal.update({
     where: { id: appraisalId },

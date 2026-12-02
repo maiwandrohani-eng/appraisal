@@ -9,7 +9,13 @@
     "language": "العربية",
     "loading": "Loading the 360° Performance Appraisal platform…"
   },
-  "roles": { "EMPLOYEE": "Employee", "HR": "HR", "ADMIN": "Admin", "administrator": "Administrator", "sysadmin": "System Administrator" },
+  "roles": {
+    "EMPLOYEE": "Employee",
+    "HR": "HR",
+    "ADMIN": "Admin",
+    "administrator": "Administrator",
+    "sysadmin": "System Administrator"
+  },
   "nav": {
     "hrGroup": "Human Resources",
     "adminGroup": "Administration",
@@ -30,7 +36,10 @@
     "subordinate": "As colleague / report",
     "signoffs": "Sign-offs",
     "team": "Team overview",
-    "feedback": "Anonymous feedback"
+    "feedback": "Anonymous feedback",
+    "devManage": "Development programs",
+    "corrections": "Corrections",
+    "development": "My development"
   },
   "notifications": {
     "title": "Notifications",
@@ -40,7 +49,7 @@
   },
   "login": {
     "headline": "One complete appraisal — assessed by your supervisor, a colleague and your direct report.",
-    "subhead": "Weighted final score and an automated salary-raise proposal of 1–5%, reviewed confidentially by HR.",
+    "subhead": "Weighted final score and an automated salary-raise proposal, reviewed confidentially by HR.",
     "signIn": "Sign in",
     "firstTime": "First time",
     "email": "Work email",

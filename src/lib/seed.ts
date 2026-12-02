@@ -62,6 +62,7 @@ export async function reseedAll(): Promise<void> {
   await db.goalPlan.deleteMany()
   await db.cycle.deleteMany()
   await db.feedback.deleteMany()
+  await db.developmentItem.deleteMany()
   await db.setting.deleteMany()
   await db.notification.deleteMany()
   await db.emailOutbox.deleteMany()

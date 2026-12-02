@@ -9,6 +9,7 @@ import { PrismaClient } from '@prisma/client'
 const TABLES = [
   'employee', 'user', 'cycle', 'setting', 'goalPlan', 'goalCheckIn', 'appraisal', 'review',
   'feedback', 'feedbackMessage', 'feedbackView', 'notification', 'emailOutbox', 'auditLog', 'passwordReset',
+  'developmentItem', 'developmentAssignment', 'authRateLimit',
 ] as const
 
 type Delegate = {

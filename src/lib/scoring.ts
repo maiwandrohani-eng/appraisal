@@ -1,4 +1,5 @@
-import { WEIGHTS, averageRatings, salaryPercentageForScore, type Ratings } from '@/lib/constants'
+import { averageRatings, type Ratings } from '@/lib/constants'
+import { DEFAULT_SCORING, raiseForScore, type ScoringConfig } from '@/lib/scoring-config'
 
 export type ScoreComponent = {
   relationship: 'SUPERVISOR' | 'PEER' | 'SUPERVISEE' | 'SELF'
@@ -19,8 +20,10 @@ export type FinalResult = {
 // re-normalized proportionally — nothing is fabricated as zero.
 export function computeFinalResult(
   selfRatings: Ratings,
-  reviews: { relationship: string; reviewerName: string; ratings: Ratings }[]
+  reviews: { relationship: string; reviewerName: string; ratings: Ratings }[],
+  config: ScoringConfig = DEFAULT_SCORING
 ): FinalResult {
+  const WEIGHTS = config.weights
   const byRelationship = new Map(reviews.map((r) => [r.relationship, r]))
 
   const candidates: { key: 'SUPERVISOR' | 'PEER' | 'SUPERVISEE' | 'SELF'; weight: number }[] = [
@@ -60,5 +63,5 @@ export function computeFinalResult(
   if (!available.some((c) => c.key === 'PEER')) missing.push('PEER')
   if (!available.some((c) => c.key === 'SUPERVISEE')) missing.push('SUPERVISEE')
 
-  return { finalScore, proposedRaise: salaryPercentageForScore(finalScore), components, missing }
+  return { finalScore, proposedRaise: raiseForScore(finalScore, config.raiseBands), components, missing }
 }
