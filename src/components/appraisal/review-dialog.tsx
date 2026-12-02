@@ -70,7 +70,10 @@ export function ReviewDialog({
   const allRated = FORM_SECTIONS.every((s) => s.items.every((i) => typeof ratings[i.key] === 'number'))
   const goalsRated =
     !isSupervisor || task.appraisal.goals.every((g) => typeof managerGoalRatings[g.id] === 'number')
-  const canSubmit = !!timeSpent && allRated && goalsRated && overallRating != null && managerSignature.trim().length >= 2
+  // The overall rating and signature belong to the supervisor's part of the
+  // form only — colleague and upward reviewers never see those fields.
+  const canSubmit =
+    !!timeSpent && allRated && (!isSupervisor || (goalsRated && overallRating != null && managerSignature.trim().length >= 2))
 
   function rate(itemKey: string, value: number) {
     setRatings((r) => ({ ...r, [itemKey]: value }))
