@@ -8,3 +8,6 @@ CREATE TABLE IF NOT EXISTS "AuthRateLimit" (
 );
 
 CREATE INDEX IF NOT EXISTS "AuthRateLimit_expiresAt_idx" ON "AuthRateLimit"("expiresAt");
+
+-- Keep the table out of Supabase's public web API (the app is unaffected).
+ALTER TABLE "AuthRateLimit" ENABLE ROW LEVEL SECURITY;

@@ -149,11 +149,22 @@ export async function getSession(request: Request): Promise<Session | null> {
   return loadSession(verified.userId, verified.issuedAt)
 }
 
-export async function consumeRateLimit(scope: string, identity: string, limit: number, windowMs: number) {
+function rateLimitKey(scope: string, identity: string, windowMs: number) {
   const keyHash = createHmac('sha256', authSecret()).update(`${scope}:${identity}`).digest('hex')
   const windowStart = Math.floor(Date.now() / windowMs)
-  const key = `${keyHash}:${windowStart}`
-  const expiresAt = new Date((windowStart + 1) * windowMs)
+  return { key: `${keyHash}:${windowStart}`, expiresAt: new Date((windowStart + 1) * windowMs) }
+}
+
+// Has this identity already used up its allowance in the current window?
+// (Reads without counting — used to count only failed sign-ins.)
+export async function rateLimitStatus(scope: string, identity: string, limit: number, windowMs: number) {
+  const { key, expiresAt } = rateLimitKey(scope, identity, windowMs)
+  const row = await db.authRateLimit.findUnique({ where: { key }, select: { hits: true } })
+  return { allowed: (row?.hits ?? 0) < limit, retryAfterSeconds: Math.max(1, Math.ceil((expiresAt.getTime() - Date.now()) / 1000)) }
+}
+
+export async function consumeRateLimit(scope: string, identity: string, limit: number, windowMs: number) {
+  const { key, expiresAt } = rateLimitKey(scope, identity, windowMs)
   const row = await db.authRateLimit.upsert({
     where: { key },
     create: { key, hits: 1, expiresAt },

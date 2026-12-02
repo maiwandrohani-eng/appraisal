@@ -219,8 +219,9 @@ export async function PATCH(request: Request) {
     session.role === 'HR' && body.salary !== undefined && Number(existing.salary ?? 0) !== Number(body.salary || 0) && 'salary updated',
   ].filter(Boolean)
   if (changes.length) await audit(session, 'EMPLOYEE_EDITED', employee.fullName, changes.join('; '))
-  // Keep the login account in sync (email + role).
-  if (existing.user) {
+  // Keep the login account in sync (email + role) — only when they change:
+  // any update to the account ends that person's existing sessions.
+  if (existing.user && (existing.user.email !== email || existing.user.role !== (isHR ? 'HR' : 'EMPLOYEE'))) {
     await db.user.update({
       where: { id: existing.user.id },
       data: { email, role: isHR ? 'HR' : 'EMPLOYEE' },

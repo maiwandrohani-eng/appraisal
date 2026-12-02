@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 
   if (!employeeId) return NextResponse.json({ error: 'Please select your name in the directory first.' }, { status: 400 })
   if (!EMAIL_RE.test(email)) return NextResponse.json({ error: 'Please enter a valid work email address.' }, { status: 400 })
-  if (password.length < 6) return NextResponse.json({ error: 'Please choose a password of at least 6 characters.' }, { status: 400 })
+  if (password.length < 12) return NextResponse.json({ error: 'Please choose a password of at least 12 characters.' }, { status: 400 })
 
   const employee = await db.employee.findUnique({ where: { id: employeeId }, include: { user: true } })
   if (!employee) return NextResponse.json({ error: 'This directory record no longer exists.' }, { status: 404 })

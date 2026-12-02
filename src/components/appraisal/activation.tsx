@@ -91,8 +91,8 @@ export function ActivationFlow({ onDone, compact = false }: { onDone: (session: 
 
   async function activate() {
     if (!selected) return
-    if (password.length < 6) {
-      toast({ title: 'Password too short', description: 'Please choose a password of at least 6 characters.', variant: 'destructive' })
+    if (password.length < 12) {
+      toast({ title: 'Password too short', description: 'Please choose a password of at least 12 characters.', variant: 'destructive' })
       return
     }
     if (password !== confirm) {
@@ -145,7 +145,7 @@ export function ActivationFlow({ onDone, compact = false }: { onDone: (session: 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="act-pass">Create a password</Label>
-              <Input id="act-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" autoComplete="new-password" />
+              <Input id="act-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 12 characters" autoComplete="new-password" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="act-confirm">Confirm password</Label>
@@ -179,7 +179,7 @@ export function ActivationFlow({ onDone, compact = false }: { onDone: (session: 
           </div>
         </div>
 
-        <Button className="w-full" onClick={activate} disabled={submitting || !email || password.length < 6 || password !== confirm || (!supervisorId && !selected.topLevel)}>
+        <Button className="w-full" onClick={activate} disabled={submitting || !email || password.length < 12 || password !== confirm || (!supervisorId && !selected.topLevel)}>
           {submitting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <UserRoundCheck className="mr-1.5 h-4 w-4" />}
           {submitting ? 'Activating…' : 'Activate my account & continue'}
         </Button>
