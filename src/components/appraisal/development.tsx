@@ -30,7 +30,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
-import { DEPARTMENTS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { EmptyState, Initials, type EmployeeDTO } from './shared'
 import { PersonPicker } from './person-picker'
@@ -427,6 +426,7 @@ export function DevelopmentManage({ directory, refreshKey }: { directory: Employ
   const [detail, setDetail] = useState<ManagedItem | null>(null)
   const [filter, setFilter] = useState<'ACTIVE' | 'ARCHIVED'>('ACTIVE')
   const [busy, setBusy] = useState(false)
+  const departments = [...new Set(directory.map((e) => e.department))].sort((a, b) => a.localeCompare(b))
   const [pick, setPick] = useState('')
   const [resLabel, setResLabel] = useState('')
   const [resUrl, setResUrl] = useState('')
@@ -698,7 +698,7 @@ export function DevelopmentManage({ directory, refreshKey }: { directory: Employ
                         <SelectValue placeholder="Choose the department" />
                       </SelectTrigger>
                       <SelectContent>
-                        {DEPARTMENTS.map((d) => (
+                        {departments.map((d) => (
                           <SelectItem key={d} value={d}>
                             {d}
                           </SelectItem>

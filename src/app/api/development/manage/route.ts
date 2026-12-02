@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { DEPARTMENTS } from '@/lib/constants'
+import { getDepartments } from '@/lib/departments'
 import { DEV_CATEGORIES, audienceEmployeeIds, cleanResources, parseResources } from '@/lib/development'
 import { audit } from '@/lib/audit'
 import { notify } from '@/lib/notify'
@@ -32,7 +32,7 @@ type Parsed = {
   required: boolean
 }
 
-function parseBody(body: Record<string, unknown>): { ok: true; data: Parsed } | { ok: false; error: string } {
+async function parseBody(body: Record<string, unknown>): Promise<{ ok: true; data: Parsed } | { ok: false; error: string }> {
   const title = String(body.title ?? '').trim()
   const description = String(body.description ?? '').trim()
   const category = String(body.category ?? '')
@@ -42,7 +42,7 @@ function parseBody(body: Record<string, unknown>): { ok: true; data: Parsed } | 
   if (!(DEV_CATEGORIES as readonly string[]).includes(category)) return { ok: false, error: 'Please choose a type.' }
   if (!['ALL', 'DEPARTMENT', 'EMPLOYEES'].includes(audience)) return { ok: false, error: 'Please choose who it is for.' }
   const department = audience === 'DEPARTMENT' ? String(body.department ?? '') : null
-  if (audience === 'DEPARTMENT' && !DEPARTMENTS.includes(department as (typeof DEPARTMENTS)[number]))
+  if (audience === 'DEPARTMENT' && !(await getDepartments()).includes(department ?? ''))
     return { ok: false, error: 'Please choose the department.' }
   const employeeIds = audience === 'EMPLOYEES' ? [...new Set((Array.isArray(body.employeeIds) ? body.employeeIds : []).map(String))] : []
   if (audience === 'EMPLOYEES' && employeeIds.length === 0) return { ok: false, error: 'Please choose at least one employee.' }
@@ -128,7 +128,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const session = await requireHRorAdmin(request)
   if (isResponse(session)) return session
-  const parsed = parseBody(await request.json().catch(() => ({})))
+  const parsed = await parseBody(await request.json().catch(() => ({})))
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
   const d = parsed.data
   const ids =
@@ -177,7 +177,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: true })
   }
 
-  const parsed = parseBody(body)
+  const parsed = await parseBody(body)
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
   const d = parsed.data
   const ids =

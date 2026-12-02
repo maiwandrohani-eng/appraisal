@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   BadgeCheck,
   Building2,
@@ -33,13 +33,12 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import { api, apiDownload } from '@/lib/client'
-import { DEPARTMENTS } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { Initials, type EmployeeDTO } from './shared'
 import { PersonPicker } from './person-picker'
+import { DirectoryImportDialog } from './directory-import'
 
 // ============================================================
 // Employee Directory — managed by HR and Admin. HR imports or adds
@@ -54,16 +53,6 @@ type DirectoryEmployee = EmployeeDTO & {
   appraisalStatus?: string
   salary?: number | null
   topLevel?: boolean
-}
-
-type ParsedRow = {
-  fullName: string
-  email: string
-  position: string
-  department: string
-  phone?: string
-  hireDate?: string
-  supervisorEmail?: string
 }
 
 const APPRAISAL_LABELS: Record<string, { label: string; cls: string }> = {
@@ -110,11 +99,8 @@ export function EmployeeDirectory({
   const [form, setForm] = useState({ ...emptyForm })
   const [saving, setSaving] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
-  const [importText, setImportText] = useState('')
-  const [importing, setImporting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<DirectoryEmployee | null>(null)
   const [resetCredential, setResetCredential] = useState<{ name: string; email: string; password: string } | null>(null)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -253,109 +239,6 @@ export function EmployeeDirectory({
     } catch (err) {
       toast({ title: 'Export failed', description: (err as Error).message, variant: 'destructive' })
     }
-  }
-
-  function downloadTemplate() {
-    const header = 'Full Name,Email,Position,Department,Phone,Hire Date,Supervisor Email'
-    const sample = [
-      'Rana Haddad,rana.haddad@inara-demo.org,Communications Officer,Communications & Fundraising,+961 1 234 567,2025-11-03,amina.rahman@inara-demo.org',
-      'Karim Nasser,karim.nasser@inara-demo.org,Finance Officer,Finance & Administration,,2025-12-01,amina.rahman@inara-demo.org',
-    ].join('\n')
-    const blob = new Blob(['\ufeff' + header + '\n' + sample], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'employee-import-template.csv'
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
-  function parseCsv(text: string): ParsedRow[] {
-    const rows: string[][] = []
-    let cur: string[] = ['']
-    let inQuotes = false
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i]
-      if (inQuotes) {
-        if (ch === '"') {
-          if (text[i + 1] === '"') {
-            cur[cur.length - 1] += '"'
-            i++
-          } else inQuotes = false
-        } else cur[cur.length - 1] += ch
-      } else if (ch === '"') inQuotes = true
-      else if (ch === ',') cur.push('')
-      else if (ch === '\n') {
-        rows.push(cur)
-        cur = ['']
-      } else if (ch !== '\r') cur[cur.length - 1] += ch
-    }
-    rows.push(cur)
-    const clean = rows.filter((r) => r.some((c) => c.trim() !== ''))
-    if (clean.length < 2) return []
-    const header = clean[0].map((h) => h.trim().toLowerCase())
-    const idx = (...names: string[]) => header.findIndex((h) => names.some((n) => h.includes(n)))
-    const iName = idx('full name', 'fullname', 'name')
-    const iEmail = idx('email')
-    const iPosition = idx('position', 'title')
-    const iDept = idx('department', 'dept')
-    const iPhone = idx('phone')
-    const iHire = idx('hire')
-    const iSup = idx('supervisor')
-    return clean.slice(1).map((r) => ({
-      fullName: (r[iName] ?? '').trim(),
-      email: (r[iEmail] ?? '').trim(),
-      position: (r[iPosition] ?? '').trim(),
-      department: (r[iDept] ?? '').trim(),
-      phone: (r[iPhone] ?? '').trim() || undefined,
-      hireDate: (r[iHire] ?? '').trim() || undefined,
-      supervisorEmail: (r[iSup] ?? '').trim() || undefined,
-    }))
-  }
-
-  async function runImport(rows: ParsedRow[]) {
-    if (rows.length === 0) {
-      toast({ title: 'Nothing to import', description: 'No data rows were found.', variant: 'destructive' })
-      return
-    }
-    setImporting(true)
-    try {
-      const res = await api<{ added: number; skipped: { email: string; reason: string }[]; warnings: string[] }>(
-        '/api/employees/import',
-        { method: 'POST', body: JSON.stringify({ rows }) }
-      )
-      const skippedNote = res.skipped.length > 0 ? ` ${res.skipped.length} row(s) skipped.` : ''
-      toast({
-        title: `Imported ${res.added} employee${res.added === 1 ? '' : 's'}.${skippedNote}`,
-        description:
-          res.warnings.length > 0
-            ? res.warnings[0]
-            : res.added > 0
-              ? 'They can now sign in with the "First time" tab by searching their name.'
-              : undefined,
-      })
-      if (res.skipped.length > 0) {
-        console.warn('Skipped rows:', res.skipped)
-      }
-      setImportOpen(false)
-      setImportText('')
-      if (fileInputRef.current) fileInputRef.current.value = ''
-      await load()
-      onChanged?.()
-    } catch (err) {
-      toast({ title: 'Import failed', description: (err as Error).message, variant: 'destructive' })
-    } finally {
-      setImporting(false)
-    }
-  }
-
-  async function importFromFile(file: File) {
-    const text = await file.text()
-    await runImport(parseCsv(text))
-  }
-
-  async function importFromPaste() {
-    await runImport(parseCsv(importText))
   }
 
   const formValid =
@@ -588,19 +471,20 @@ export function EmployeeDirectory({
               <Input id="emp-position" value={form.position} onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))} placeholder="e.g. Case Officer" />
             </div>
             <div className="space-y-1.5">
-              <Label>Department *</Label>
-              <Select value={form.department} onValueChange={(v) => setForm((f) => ({ ...f, department: v }))}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select department" />
-                </SelectTrigger>
-                <SelectContent>
-                  {DEPARTMENTS.map((d) => (
-                    <SelectItem key={d} value={d}>
-                      {d}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="emp-dept">Department *</Label>
+              <Input
+                id="emp-dept"
+                list="dept-options"
+                value={form.department}
+                onChange={(e) => setForm((f) => ({ ...f, department: e.target.value }))}
+                placeholder="Choose or type a department"
+                autoComplete="off"
+              />
+              <datalist id="dept-options">
+                {departments.map((d) => (
+                  <option key={d} value={d} />
+                ))}
+              </datalist>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="emp-phone">Phone</Label>
@@ -675,57 +559,14 @@ export function EmployeeDirectory({
       </Dialog>
 
       {/* Import dialog */}
-      <Dialog open={importOpen} onOpenChange={setImportOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Import employees from CSV</DialogTitle>
-            <DialogDescription>
-              Columns: Full Name, Email, Position, Department, Phone, Hire Date, Supervisor Email. Existing emails are skipped — nothing
-              is duplicated.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".csv,text/csv"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  if (file) importFromFile(file)
-                }}
-              />
-              <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={importing}>
-                <FileUp className="mr-1.5 h-4 w-4" /> Choose a CSV file
-              </Button>
-              <Button variant="ghost" size="sm" onClick={downloadTemplate}>
-                <Download className="mr-1.5 h-3.5 w-3.5" /> Download template
-              </Button>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="import-paste">…or paste CSV rows</Label>
-              <Textarea
-                id="import-paste"
-                rows={6}
-                value={importText}
-                onChange={(e) => setImportText(e.target.value)}
-                className="font-mono text-xs"
-                placeholder={'Full Name,Email,Position,Department,Supervisor Email\nRana Haddad,rana@inara-demo.org,Communications Officer,Communications & Fundraising,amina.rahman@inara-demo.org'}
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setImportOpen(false)} disabled={importing}>
-                Cancel
-              </Button>
-              <Button onClick={importFromPaste} disabled={importing || importText.trim().length === 0}>
-                {importing ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
-                Import rows
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <DirectoryImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onDone={async () => {
+          await load()
+          onChanged?.()
+        }}
+      />
 
       {/* Mark as left */}
       <Dialog open={!!confirmLeave} onOpenChange={(o) => !o && setConfirmLeave(null)}>

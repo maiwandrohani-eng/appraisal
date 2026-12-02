@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
-import { DEPARTMENTS, FORM_SECTIONS, GOAL_STATUS_LABELS, GOAL_OPTIONS, averageRatings, goalOptionLabel } from '@/lib/constants'
+import { FORM_SECTIONS, GOAL_STATUS_LABELS, GOAL_OPTIONS, averageRatings, goalOptionLabel } from '@/lib/constants'
 import type { Goal, PlannedGoal, Ratings, SectionComments } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import {

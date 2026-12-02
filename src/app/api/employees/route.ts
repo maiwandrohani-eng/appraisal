@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { DEPARTMENTS } from '@/lib/constants'
+import { canonicalDepartment, getDepartments, validDepartment } from '@/lib/departments'
 import { getCurrentCycle } from '@/lib/cycles'
 import { audit } from '@/lib/audit'
 import { getTopLevelIds, isTopLevel, setTopLevel } from '@/lib/org'
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   const fullName = String(body.fullName ?? '').trim()
   const email = String(body.email ?? '').trim().toLowerCase()
   const position = String(body.position ?? '').trim()
-  const department = String(body.department ?? '').trim()
+  const department = canonicalDepartment(String(body.department ?? ''), await getDepartments())
   const phone = String(body.phone ?? '').trim() || null
   const hireDate = body.hireDate ? new Date(body.hireDate) : null
   const supervisorId = body.supervisorId ? String(body.supervisorId) : null
@@ -71,8 +71,7 @@ export async function POST(request: Request) {
   if (fullName.length < 2) return NextResponse.json({ error: 'Please enter the full name.' }, { status: 400 })
   if (!EMAIL_RE.test(email)) return NextResponse.json({ error: 'Please enter a valid work email address.' }, { status: 400 })
   if (position.length < 2) return NextResponse.json({ error: 'Please enter the position.' }, { status: 400 })
-  if (!DEPARTMENTS.includes(department as (typeof DEPARTMENTS)[number]))
-    return NextResponse.json({ error: 'Please select a department.' }, { status: 400 })
+  if (!validDepartment(department)) return NextResponse.json({ error: 'Please enter the department.' }, { status: 400 })
   // Everyone needs a supervisor except the person HR marks as the top of the
   // organization (e.g. the Board Chair).
   const topLevel = body.topLevel === true
@@ -175,7 +174,7 @@ export async function PATCH(request: Request) {
   const fullName = String(body.fullName ?? existing.fullName).trim()
   const email = String(body.email ?? existing.email).trim().toLowerCase()
   const position = String(body.position ?? existing.position).trim()
-  const department = String(body.department ?? existing.department).trim()
+  const department = canonicalDepartment(String(body.department ?? existing.department), await getDepartments())
   const phone = body.phone !== undefined ? String(body.phone ?? '').trim() || null : existing.phone
   const hireDate = body.hireDate ? new Date(body.hireDate) : existing.hireDate
   const isHR = body.isHR !== undefined ? body.isHR === true : existing.isHR
@@ -183,8 +182,7 @@ export async function PATCH(request: Request) {
   if (fullName.length < 2) return NextResponse.json({ error: 'Please enter the full name.' }, { status: 400 })
   if (!EMAIL_RE.test(email)) return NextResponse.json({ error: 'Please enter a valid work email address.' }, { status: 400 })
   if (position.length < 2) return NextResponse.json({ error: 'Please enter the position.' }, { status: 400 })
-  if (!DEPARTMENTS.includes(department as (typeof DEPARTMENTS)[number]))
-    return NextResponse.json({ error: 'Please select a department.' }, { status: 400 })
+  if (!validDepartment(department)) return NextResponse.json({ error: 'Please enter the department.' }, { status: 400 })
 
   const emailTaken = await db.employee.findFirst({ where: { email, id: { not: id } } })
   if (emailTaken)
