@@ -12,11 +12,20 @@ export async function GET() {
   const authSecretOk = (process.env.AUTH_SECRET ?? '').length >= 32
   let database: string
   let adminAccountExists: boolean | null = null
+  const missingTables: string[] = []
   try {
     await db.$queryRaw`SELECT 1`
     const tables = await Promise.all([db.employee.count(), db.authRateLimit.count()]).then(() => 'ok').catch(() => 'tables missing')
     database = tables
     adminAccountExists = (await db.user.count({ where: { role: 'ADMIN' } })) > 0
+    // Tables added by later SQL scripts (004, 005) — reports any not yet created.
+    const checks: [string, () => Promise<unknown>][] = [
+      ['AuthRateLimit', () => db.authRateLimit.count()],
+      ['DevelopmentItem', () => db.developmentItem.count()],
+      ['DevelopmentAssignment', () => db.developmentAssignment.count()],
+    ]
+    for (const [name, run] of checks) if (!(await run().then(() => true).catch(() => false))) missingTables.push(name)
+    if (missingTables.length) database = 'tables missing'
   } catch (err) {
     const e = err as { code?: string; errorCode?: string; name?: string; message?: string }
     // Only the error type/code — messages can contain connection details.
@@ -33,6 +42,7 @@ export async function GET() {
       // Production setup (presence only): first admin and the HR reset password
       adminConfigured: !!process.env.ADMIN_EMAIL && (process.env.ADMIN_PASSWORD ?? '').length >= 10,
       adminAccountExists,
+      missingTables,
     },
     { status: ok ? 200 : 503 }
   )
