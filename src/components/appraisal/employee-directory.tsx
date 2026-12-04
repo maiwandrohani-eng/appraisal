@@ -92,7 +92,12 @@ export function EmployeeDirectory({
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [deptFilter, setDeptFilter] = useState<string>('ALL')
-  const [showLeavers, setShowLeavers] = useState(false)
+  const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'LEFT' | 'ALL'>('ACTIVE')
+  const [supervisorFilter, setSupervisorFilter] = useState<string>('ALL') // ALL | NONE | employee id
+  const [wholeTeam, setWholeTeam] = useState(false)
+  const [accountFilter, setAccountFilter] = useState<'ALL' | 'ACTIVATED' | 'NOT_ACTIVATED'>('ALL')
+  const [appraisalFilter, setAppraisalFilter] = useState<string>('ALL')
+  const [hrFilter, setHrFilter] = useState<'ALL' | 'HR' | 'NOT_HR'>('ALL')
   const [confirmLeave, setConfirmLeave] = useState<DirectoryEmployee | null>(null)
   const [leftAt, setLeftAt] = useState(new Date().toISOString().slice(0, 10))
   const [editOpen, setEditOpen] = useState(false)
@@ -118,20 +123,69 @@ export function EmployeeDirectory({
     load()
   }, [load, refreshKey])
 
+  // everyone who reports to the chosen supervisor, directly or through others
+  const teamOf = useMemo(() => {
+    if (supervisorFilter === 'ALL' || supervisorFilter === 'NONE') return null
+    const ids = new Set<string>()
+    const queue = [supervisorFilter]
+    while (queue.length) {
+      const boss = queue.shift()!
+      for (const e of employees) if (e.supervisorId === boss && !ids.has(e.id)) {
+        ids.add(e.id)
+        queue.push(e.id)
+      }
+    }
+    return ids
+  }, [employees, supervisorFilter])
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return employees.filter((e) => {
+      if (statusFilter === 'ACTIVE' && e.active === false) return false
+      if (statusFilter === 'LEFT' && e.active !== false) return false
       if (deptFilter !== 'ALL' && e.department !== deptFilter) return false
-      if (!showLeavers && e.active === false) return false
+      if (supervisorFilter === 'NONE' && e.supervisorId) return false
+      if (supervisorFilter !== 'ALL' && supervisorFilter !== 'NONE') {
+        if (wholeTeam ? !teamOf?.has(e.id) : e.supervisorId !== supervisorFilter) return false
+      }
+      if (accountFilter === 'ACTIVATED' && !e.hasAccount) return false
+      if (accountFilter === 'NOT_ACTIVATED' && e.hasAccount) return false
+      if (appraisalFilter !== 'ALL' && (e.appraisalStatus ?? 'NOT_STARTED') !== appraisalFilter) return false
+      if (hrFilter === 'HR' && !e.isHR) return false
+      if (hrFilter === 'NOT_HR' && e.isHR) return false
       if (!q) return true
       return (
         e.fullName.toLowerCase().includes(q) ||
         e.email.toLowerCase().includes(q) ||
         e.position.toLowerCase().includes(q) ||
-        e.code.toLowerCase().includes(q)
+        e.code.toLowerCase().includes(q) ||
+        (e.phone ?? '').replace(/\s/g, '').includes(q.replace(/\s/g, ''))
       )
     })
-  }, [employees, query, deptFilter, showLeavers])
+  }, [employees, query, statusFilter, deptFilter, supervisorFilter, wholeTeam, teamOf, accountFilter, appraisalFilter, hrFilter])
+
+  // people who have at least one direct report, for the supervisor filter
+  const supervisors = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const e of employees) if (e.supervisorId && e.active !== false) counts.set(e.supervisorId, (counts.get(e.supervisorId) ?? 0) + 1)
+    return employees
+      .filter((e) => counts.has(e.id))
+      .map((e) => ({ id: e.id, name: e.fullName, reports: counts.get(e.id)! }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [employees])
+
+  const filtersOn =
+    query.trim() !== '' || statusFilter !== 'ACTIVE' || deptFilter !== 'ALL' || supervisorFilter !== 'ALL' || accountFilter !== 'ALL' || appraisalFilter !== 'ALL' || hrFilter !== 'ALL'
+  function clearFilters() {
+    setQuery('')
+    setStatusFilter('ACTIVE')
+    setDeptFilter('ALL')
+    setSupervisorFilter('ALL')
+    setWholeTeam(false)
+    setAccountFilter('ALL')
+    setAppraisalFilter('ALL')
+    setHrFilter('ALL')
+  }
 
   const stats = useMemo(() => {
     const current = employees.filter((e) => e.active !== false)
@@ -293,28 +347,43 @@ export function EmployeeDirectory({
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-56 flex-1">
+      <div className="space-y-2 rounded-xl border bg-card p-3">
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email, position or code…" className="pl-9" aria-label="Search the directory" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email, position, phone or code…" className="pl-9" aria-label="Search the directory" />
         </div>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Switch checked={showLeavers} onCheckedChange={setShowLeavers} aria-label="Show people who left" />
-          Show people who left
-        </label>
-        <Select value={deptFilter} onValueChange={setDeptFilter}>
-          <SelectTrigger className="w-56">
-            <SelectValue placeholder="All departments" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All departments</SelectItem>
-            {departments.map((d) => (
-              <SelectItem key={d} value={d}>
-                {d}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <FilterSelect label="Status" value={statusFilter} onChange={(v) => setStatusFilter(v as typeof statusFilter)}
+            options={[['ACTIVE', 'Active staff'], ['LEFT', 'Left the organization'], ['ALL', 'Active and left']]} />
+          <FilterSelect label="Department" value={deptFilter} onChange={setDeptFilter}
+            options={[['ALL', 'All departments'], ...departments.map((d) => [d, d] as [string, string])]} />
+          <FilterSelect label="Supervisor" value={supervisorFilter} onChange={(v) => { setSupervisorFilter(v); if (v === 'ALL' || v === 'NONE') setWholeTeam(false) }}
+            options={[['ALL', 'Any supervisor'], ['NONE', 'No supervisor'], ...supervisors.map((s) => [s.id, `${s.name} (${s.reports})`] as [string, string])]} />
+          <FilterSelect label="Account" value={accountFilter} onChange={(v) => setAccountFilter(v as typeof accountFilter)}
+            options={[['ALL', 'Any account status'], ['ACTIVATED', 'Activated'], ['NOT_ACTIVATED', 'Not activated yet']]} />
+          <FilterSelect label="Appraisal" value={appraisalFilter} onChange={setAppraisalFilter}
+            options={[['ALL', 'Any appraisal status'], ...Object.entries(APPRAISAL_LABELS).map(([k, v]) => [k, v.label] as [string, string])]} />
+          <FilterSelect label="HR access" value={hrFilter} onChange={(v) => setHrFilter(v as typeof hrFilter)}
+            options={[['ALL', 'Everyone'], ['HR', 'HR staff only'], ['NOT_HR', 'Not HR staff']]} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-muted-foreground">
+              Showing <span className="font-semibold text-foreground">{filtered.length}</span> of {employees.length}
+            </span>
+            {supervisorFilter !== 'ALL' && supervisorFilter !== 'NONE' && (
+              <label className="flex items-center gap-2 text-muted-foreground">
+                <Switch checked={wholeTeam} onCheckedChange={setWholeTeam} aria-label="Include indirect reports" />
+                Include their whole team (indirect reports too)
+              </label>
+            )}
+          </div>
+          {filtersOn && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          )}
+        </div>
       </div>
 
       <Card>
@@ -634,6 +703,29 @@ export function EmployeeDirectory({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  return (
+    <div className="space-y-1">
+      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger
+          className={cn('w-full min-w-0 [&>span]:truncate', value !== options[0]?.[0] && 'border-brand-600 ring-1 ring-brand-600/30')}
+          aria-label={label}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map(([v, text]) => (
+            <SelectItem key={v} value={v}>
+              {text}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   )
 }
