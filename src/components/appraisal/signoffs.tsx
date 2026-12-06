@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
 import { goalOptionLabel } from '@/lib/constants'
 import { EmptyState, Initials, type EmployeeDTO } from './shared'
+import { tr, trPeriod, localizedRecord } from '@/lib/i18n'
 
 export type DevAction = { area: string; action: string; support: string; targetDate: string }
 type Item = {
@@ -34,22 +35,22 @@ type Item = {
   nextLevelApprovedAt: string | null
 }
 
-export const RESPONSE_LABEL: Record<string, string> = { AGREE: 'Agrees', PARTLY: 'Partly agrees', DISAGREE: 'Disagrees' }
-const short = (p: string) => p.split(' · ')[0]
+export const RESPONSE_LABEL: Record<string, string> = localizedRecord({ AGREE: 'Agrees', PARTLY: 'Partly agrees', DISAGREE: 'Disagrees' })
+const short = (p: string) => trPeriod(p.split(' · ')[0])
 const blank = (): DevAction => ({ area: '', action: '', support: '', targetDate: '' })
 
 // Development plan as a compact table (shared with History / HR / self view).
 export function DevPlanTable({ plan }: { plan: DevAction[] }) {
-  if (plan.length === 0) return <p className="text-sm text-muted-foreground">No development actions recorded.</p>
+  if (plan.length === 0) return <p className="text-sm text-muted-foreground">{tr('No development actions recorded.')}</p>
   return (
     <div className="overflow-x-auto rounded-lg border">
       <table className="w-full text-sm">
         <thead className="bg-muted/50 text-xs text-muted-foreground">
           <tr>
-            <th className="px-3 py-2 text-start font-medium">Area</th>
-            <th className="px-3 py-2 text-start font-medium">Action</th>
-            <th className="px-3 py-2 text-start font-medium">Support</th>
-            <th className="px-3 py-2 text-start font-medium">By</th>
+            <th className="px-3 py-2 text-start font-medium">{tr('Area')}</th>
+            <th className="px-3 py-2 text-start font-medium">{tr('Action')}</th>
+            <th className="px-3 py-2 text-start font-medium">{tr('Support')}</th>
+            <th className="px-3 py-2 text-start font-medium">{tr('By')}</th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -70,9 +71,9 @@ export function DevPlanTable({ plan }: { plan: DevAction[] }) {
 // The close-out steps as a small progress line.
 export function CloseoutSteps({ a }: { a: Pick<Item, 'discussionHeldAt' | 'employeeAcknowledgedAt' | 'nextLevelApprovedAt'> }) {
   const steps = [
-    { label: 'Discussion', done: !!a.discussionHeldAt, at: a.discussionHeldAt },
-    { label: 'Employee acknowledgement', done: !!a.employeeAcknowledgedAt, at: a.employeeAcknowledgedAt },
-    { label: 'Next-level sign-off', done: !!a.nextLevelApprovedAt, at: a.nextLevelApprovedAt },
+    { label: tr('Discussion'), done: !!a.discussionHeldAt, at: a.discussionHeldAt },
+    { label: tr('Employee acknowledgement'), done: !!a.employeeAcknowledgedAt, at: a.employeeAcknowledgedAt },
+    { label: tr('Next-level sign-off'), done: !!a.nextLevelApprovedAt, at: a.nextLevelApprovedAt },
   ]
   return (
     <ol className="flex flex-wrap gap-2 text-xs">
@@ -98,7 +99,7 @@ export function SignOffs({ me, refreshKey, onChanged }: { me: EmployeeDTO; refre
     try {
       setData(await api('/api/signoffs'))
     } catch (err) {
-      toast({ title: 'Could not load sign-offs', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not load sign-offs'), description: (err as Error).message, variant: 'destructive' })
     }
   }, [toast])
 
@@ -120,16 +121,15 @@ export function SignOffs({ me, refreshKey, onChanged }: { me: EmployeeDTO; refre
       <div>
         <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
           <FileSignature className="h-5 w-5 text-brand-700" />
-          Appraisal sign-offs
+          {tr('Appraisal sign-offs')}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          After all reviews are in: the supervisor discusses the result with the employee and agrees development actions, the employee
-          acknowledges, and the next-level supervisor signs off.
+          {tr('After all reviews are in: the supervisor discusses the result with the employee and agrees development actions, the employee acknowledges, and the next-level supervisor signs off.')}
         </p>
       </div>
 
       {todoSup.length === 0 && todoNext.length === 0 && (
-        <EmptyState icon={<FileSignature />} title="Nothing to sign" description="Appraisals waiting for your discussion or sign-off appear here." />
+        <EmptyState icon={<FileSignature />} title={tr('Nothing to sign')} description={tr('Appraisals waiting for your discussion or sign-off appear here.')} />
       )}
 
       {todoSup.map((a) => (
@@ -141,7 +141,7 @@ export function SignOffs({ me, refreshKey, onChanged }: { me: EmployeeDTO; refre
 
       {doneSup.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-muted-foreground">Discussions you recorded</h3>
+          <h3 className="text-sm font-semibold text-muted-foreground">{tr('Discussions you recorded')}</h3>
           {doneSup.map((a) => (
             <Card key={a.id}>
               <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -170,12 +170,12 @@ function Header({ a }: { a: Item }) {
         <div>
           <p className="font-semibold">{a.employee.fullName}</p>
           <p className="text-xs text-muted-foreground">
-            {a.employee.position} · {a.period}
+            {a.employee.position} · {trPeriod(a.period)}
           </p>
         </div>
       </div>
       <div className="text-end">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Final score</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Final score')}</p>
         <p className="text-xl font-bold">{a.finalScore?.toFixed(2) ?? '—'}</p>
         {a.overallRating != null && <p className="text-xs text-muted-foreground">{goalOptionLabel(a.overallRating).split('—')[0]}</p>}
       </div>
@@ -197,10 +197,10 @@ function DiscussionCard({ item: a, onDone }: { item: Item; onDone: () => void })
         method: 'POST',
         body: JSON.stringify({ appraisalId: a.id, action: 'discussion', notes, developmentPlan: plan.filter((d) => d.area || d.action) }),
       })
-      toast({ title: `Discussion recorded — ${a.employee.fullName} can now acknowledge` })
+      toast({ title: tr('Discussion recorded — {fullName} can now acknowledge', { fullName: a.employee.fullName }) })
       onDone()
     } catch (err) {
-      toast({ title: 'Could not save', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not save'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
@@ -211,52 +211,52 @@ function DiscussionCard({ item: a, onDone }: { item: Item; onDone: () => void })
       <CardContent className="space-y-4 p-5">
         <Header a={a} />
         <p className="flex items-center gap-1.5 text-sm font-medium text-amber-800">
-          <MessageSquare className="h-4 w-4" /> Step 1 — hold the appraisal discussion with {a.employee.fullName.split(' ')[0]} and record it
+          <MessageSquare className="h-4 w-4" /> {tr('Step 1 — hold the appraisal discussion with {x} and record it', { x: a.employee.fullName.split(' ')[0] })}
         </p>
         {(a.careerGoals || a.developmentNeeds) && (
           <div className="grid gap-2 rounded-lg bg-muted/40 p-3 text-sm sm:grid-cols-2">
             <p>
-              <span className="block text-xs font-semibold uppercase text-muted-foreground">Career goals (employee)</span>
+              <span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Career goals (employee)')}</span>
               {a.careerGoals || '—'}
             </p>
             <p>
-              <span className="block text-xs font-semibold uppercase text-muted-foreground">Development needs (employee)</span>
+              <span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Development needs (employee)')}</span>
               {a.developmentNeeds || '—'}
             </p>
           </div>
         )}
         <div className="space-y-1.5">
-          <Label htmlFor={`notes-${a.id}`}>Discussion summary *</Label>
+          <Label htmlFor={`notes-${a.id}`}>{tr('Discussion summary *')}</Label>
           <Textarea
             id={`notes-${a.id}`}
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Key points discussed, strengths, what to improve, any concerns raised."
+            placeholder={tr('Key points discussed, strengths, what to improve, any concerns raised.')}
           />
         </div>
         <div className="space-y-2">
-          <Label>Agreed development actions</Label>
+          <Label>{tr('Agreed development actions')}</Label>
           {plan.map((d, i) => (
             <div key={i} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_1.5fr_1fr_auto_auto]">
-              <Input placeholder="Area (e.g. Leadership)" value={d.area} onChange={(e) => set(i, 'area', e.target.value)} />
-              <Input placeholder="Action (training, project, mentoring…)" value={d.action} onChange={(e) => set(i, 'action', e.target.value)} />
-              <Input placeholder="Support from INARA" value={d.support} onChange={(e) => set(i, 'support', e.target.value)} />
-              <Input type="date" value={d.targetDate} onChange={(e) => set(i, 'targetDate', e.target.value)} aria-label="Target date" />
-              <Button variant="ghost" size="sm" onClick={() => setPlan((p) => p.filter((_, j) => j !== i))} aria-label="Remove action" disabled={plan.length === 1}>
+              <Input placeholder={tr('Area (e.g. Leadership)')} value={d.area} onChange={(e) => set(i, 'area', e.target.value)} />
+              <Input placeholder={tr('Action (training, project, mentoring…)')} value={d.action} onChange={(e) => set(i, 'action', e.target.value)} />
+              <Input placeholder={tr('Support from INARA')} value={d.support} onChange={(e) => set(i, 'support', e.target.value)} />
+              <Input type="date" value={d.targetDate} onChange={(e) => set(i, 'targetDate', e.target.value)} aria-label={tr('Target date')} />
+              <Button variant="ghost" size="sm" onClick={() => setPlan((p) => p.filter((_, j) => j !== i))} aria-label={tr('Remove action')} disabled={plan.length === 1}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
           ))}
           {plan.length < 10 && (
             <Button variant="outline" size="sm" onClick={() => setPlan((p) => [...p, blank()])}>
-              <Plus className="me-1 h-4 w-4" /> Add action
+              <Plus className="me-1 h-4 w-4" /> {tr('Add action')}
             </Button>
           )}
         </div>
         <div className="flex justify-end">
           <Button disabled={busy || notes.trim().length < 10} onClick={save}>
-            <CheckCircle2 className="me-1.5 h-4 w-4" /> Record discussion
+            <CheckCircle2 className="me-1.5 h-4 w-4" /> {tr('Record discussion')}
           </Button>
         </div>
       </CardContent>
@@ -273,10 +273,10 @@ function NextLevelCard({ item: a, onDone }: { item: Item; onDone: () => void }) 
     setBusy(true)
     try {
       await api('/api/signoffs', { method: 'POST', body: JSON.stringify({ appraisalId: a.id, action: 'approve', comment }) })
-      toast({ title: `${a.employee.fullName}'s appraisal is signed off` })
+      toast({ title: tr('{fullName}\'s appraisal is signed off', { fullName: a.employee.fullName }) })
       onDone()
     } catch (err) {
-      toast({ title: 'Could not sign off', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not sign off'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
@@ -286,31 +286,31 @@ function NextLevelCard({ item: a, onDone }: { item: Item; onDone: () => void }) 
     <Card className="border-brand-300">
       <CardContent className="space-y-4 p-5">
         <Header a={a} />
-        <p className="text-sm font-medium text-brand-800">Final step — next-level sign-off (supervisor: {a.supervisorName ?? '—'})</p>
+        <p className="text-sm font-medium text-brand-800">{tr('Final step — next-level sign-off (supervisor: {x})', { x: a.supervisorName ?? '—' })}</p>
         <CloseoutSteps a={a} />
         <div className="grid gap-3 text-sm md:grid-cols-2">
           <div className="rounded-lg border p-3">
-            <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Discussion summary</p>
+            <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Discussion summary')}</p>
             <p>{a.discussionNotes}</p>
           </div>
           <div className={`rounded-lg border p-3 ${a.employeeResponse && a.employeeResponse !== 'AGREE' ? 'border-amber-300 bg-amber-50' : ''}`}>
             <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">
-              Employee response — {RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—'}
+              {tr('Employee response — {x}', { x: RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—' })}
             </p>
-            <p>{a.employeeFinalComment || 'No comment.'}</p>
+            <p>{a.employeeFinalComment || tr('No comment.')}</p>
           </div>
         </div>
         <div>
-          <p className="mb-1.5 text-xs font-semibold uppercase text-muted-foreground">Development plan</p>
+          <p className="mb-1.5 text-xs font-semibold uppercase text-muted-foreground">{tr('Development plan')}</p>
           <DevPlanTable plan={a.developmentPlan} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`nl-${a.id}`}>Comment (optional)</Label>
+          <Label htmlFor={`nl-${a.id}`}>{tr('Comment (optional)')}</Label>
           <Textarea id={`nl-${a.id}`} rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
         </div>
         <div className="flex justify-end">
           <Button disabled={busy} onClick={approve}>
-            <FileSignature className="me-1.5 h-4 w-4" /> Sign off
+            <FileSignature className="me-1.5 h-4 w-4" /> {tr('Sign off')}
           </Button>
         </div>
       </CardContent>

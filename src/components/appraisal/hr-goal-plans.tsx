@@ -10,6 +10,7 @@ import { api, formatDate } from '@/lib/client'
 import type { PlannedGoal } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { CycleBadge, EmptyState, GoalPlanBadge, Initials, type CycleDTO } from './shared'
+import { tr, trPeriod } from '@/lib/i18n'
 
 type Row = {
   employee: { id: string; fullName: string; position: string; department: string }
@@ -31,7 +32,7 @@ export function HRGoalPlans({ refreshKey, onChanged }: { refreshKey: number; onC
     try {
       setData((await api<{ cycles: { cycle: CycleDTO; rows: Row[] }[] }>('/api/hr/goal-plans')).cycles)
     } catch (err) {
-      toast({ title: 'Could not load goal plans', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not load goal plans'), description: (err as Error).message, variant: 'destructive' })
     }
   }, [toast])
 
@@ -47,24 +48,23 @@ export function HRGoalPlans({ refreshKey, onChanged }: { refreshKey: number; onC
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
             <ListChecks className="h-5 w-5 text-brand-700" />
-            Goal plans
+            {tr('Goal plans')}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Follow up on goal planning. If a supervisor is unavailable, HR can approve or return a plan on their behalf — it is recorded
-            as decided by HR.
+            {tr('Follow up on goal planning. If a supervisor is unavailable, HR can approve or return a plan on their behalf — it is recorded as decided by HR.')}
           </p>
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant={filter === 'ACTION' ? 'default' : 'outline'} onClick={() => setFilter('ACTION')}>
-            Needs action
+            {tr('Needs action')}
           </Button>
           <Button size="sm" variant={filter === 'ALL' ? 'default' : 'outline'} onClick={() => setFilter('ALL')}>
-            Everyone
+            {tr('Everyone')}
           </Button>
         </div>
       </div>
 
-      {data.length === 0 && <EmptyState icon={<ListChecks />} title="No goal planning open" description="Create a cycle to open goal planning." />}
+      {data.length === 0 && <EmptyState icon={<ListChecks />} title={tr('No goal planning open')} description={tr('Create a cycle to open goal planning.')} />}
 
       {data.map(({ cycle, rows }) => {
         const shown = filter === 'ALL' ? rows : rows.filter((r) => r.plan?.status !== 'APPROVED')
@@ -74,16 +74,16 @@ export function HRGoalPlans({ refreshKey, onChanged }: { refreshKey: number; onC
             <CardContent className="space-y-3 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-semibold">{cycle.label}</p>
+                  <p className="font-semibold">{trPeriod(cycle.label)}</p>
                   <p className="text-xs text-muted-foreground">
-                    {approved}/{rows.length} approved
-                    {cycle.planningDeadline ? ` · deadline ${formatDate(cycle.planningDeadline)}` : ' · no deadline set'}
+                    {tr('{approved}/{rows} approved', { approved: approved, rows: rows.length })}
+                    {cycle.planningDeadline ? tr(' · deadline {planningDeadline}', { planningDeadline: formatDate(cycle.planningDeadline) }) : tr(' · no deadline set')}
                   </p>
                 </div>
                 <CycleBadge status={cycle.status} />
               </div>
               {shown.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Everyone&apos;s goals are approved.</p>
+                <p className="text-sm text-muted-foreground">{tr('Everyone\'s goals are approved.')}</p>
               ) : (
                 <ul className="divide-y rounded-lg border">
                   {shown.map((r) => (
@@ -110,10 +110,10 @@ function PlanRow({ row: r, onDone }: { row: Row; onDone: () => void }) {
     setBusy(true)
     try {
       await api(`/api/goal-plans/${r.plan!.id}`, { method: 'POST', body: JSON.stringify({ action, comment }) })
-      toast({ title: action === 'approve' ? `Approved ${r.employee.fullName}'s goals on behalf of the supervisor` : 'Returned for changes' })
+      toast({ title: action === 'approve' ? tr('Approved {fullName}\'s goals on behalf of the supervisor', { fullName: r.employee.fullName }) : tr('Returned for changes') })
       onDone()
     } catch (err) {
-      toast({ title: 'Action failed', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Action failed'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
@@ -126,16 +126,16 @@ function PlanRow({ row: r, onDone }: { row: Row; onDone: () => void }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{r.employee.fullName}</p>
           <p className="text-xs text-muted-foreground">
-            {r.employee.position} · supervisor {r.supervisorName ?? '—'}
-            {!r.supervisorActive && r.supervisorName ? ' (has left)' : ''}
-            {r.plan?.submittedAt ? ` · submitted ${formatDate(r.plan.submittedAt)}` : ''}
+            {tr('{position} · supervisor {x}', { position: r.employee.position, x: r.supervisorName ?? '—' })}
+            {!r.supervisorActive && r.supervisorName ? tr(' (has left)') : ''}
+            {r.plan?.submittedAt ? tr(' · submitted {submittedAt}', { submittedAt: formatDate(r.plan.submittedAt) }) : ''}
           </p>
         </div>
-        {r.overdue && <span className="text-xs font-medium text-red-600">Overdue</span>}
+        {r.overdue && <span className="text-xs font-medium text-red-600">{tr('Overdue')}</span>}
         <GoalPlanBadge status={r.plan?.status ?? null} />
         {canDecide && (
           <Button size="sm" variant="outline" onClick={() => setOpen((o) => !o)}>
-            Review
+            {tr('Review')}
           </Button>
         )}
       </div>
@@ -144,18 +144,18 @@ function PlanRow({ row: r, onDone }: { row: Row; onDone: () => void }) {
           <ol className="space-y-1.5 text-sm">
             {r.plan.goals.map((g, i) => (
               <li key={g.id}>
-                <span className="font-semibold">Goal {i + 1}.</span> {g.description}{' '}
-                <span className="text-xs text-muted-foreground">— measured by: {g.measurement}</span>
+                <span className="font-semibold">{tr('Goal {x}.', { x: i + 1 })}</span> {g.description}{' '}
+                <span className="text-xs text-muted-foreground">{tr('— measured by: {measurement}', { measurement: g.measurement })}</span>
               </li>
             ))}
           </ol>
-          <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comment (required when returning)" />
+          <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tr('Comment (required when returning)')} />
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="outline" disabled={busy || !comment.trim()} onClick={() => decide('return')}>
-              <Undo2 className="me-1.5 h-3.5 w-3.5" /> Return
+              <Undo2 className="me-1.5 h-3.5 w-3.5" /> {tr('Return')}
             </Button>
             <Button size="sm" disabled={busy} onClick={() => decide('approve')} className={cn()}>
-              <CheckCircle2 className="me-1.5 h-3.5 w-3.5" /> Approve on behalf of supervisor
+              <CheckCircle2 className="me-1.5 h-3.5 w-3.5" /> {tr('Approve on behalf of supervisor')}
             </Button>
           </div>
         </div>

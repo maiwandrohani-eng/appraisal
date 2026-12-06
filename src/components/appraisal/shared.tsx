@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { HelpCircle } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ITEM_HELP, SECTION_HELP, type Help } from '@/lib/form-help'
+import { tr } from '@/lib/i18n'
 
 // ============================================================
 // Shared types used across the appraisal views
@@ -44,9 +45,9 @@ export type CycleDTO = {
 
 export function CycleBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string }> = {
-    PLANNING: { label: 'Goal planning', cls: 'bg-sky-100 text-sky-800' },
-    APPRAISAL: { label: 'Appraisal open', cls: 'bg-amber-100 text-amber-800' },
-    CLOSED: { label: 'Closed', cls: 'bg-stone-200 text-stone-700' },
+    PLANNING: { label: tr('Goal planning'), cls: 'bg-sky-100 text-sky-800' },
+    APPRAISAL: { label: tr('Appraisal open'), cls: 'bg-amber-100 text-amber-800' },
+    CLOSED: { label: tr('Closed'), cls: 'bg-stone-200 text-stone-700' },
   }
   const item = map[status] ?? { label: status, cls: 'bg-muted text-muted-foreground' }
   return <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium', item.cls)}>{item.label}</span>
@@ -54,11 +55,11 @@ export function CycleBadge({ status }: { status: string }) {
 
 export function GoalPlanBadge({ status }: { status: string | null }) {
   const map: Record<string, { label: string; cls: string }> = {
-    NONE: { label: 'Not started', cls: 'bg-muted text-muted-foreground' },
-    DRAFT: { label: 'Draft', cls: 'bg-stone-200 text-stone-700' },
-    SUBMITTED: { label: 'Awaiting approval', cls: 'bg-amber-100 text-amber-800' },
-    APPROVED: { label: 'Approved', cls: 'bg-emerald-100 text-emerald-800' },
-    RETURNED: { label: 'Returned for changes', cls: 'bg-red-100 text-red-800' },
+    NONE: { label: tr('Not started'), cls: 'bg-muted text-muted-foreground' },
+    DRAFT: { label: tr('Draft'), cls: 'bg-stone-200 text-stone-700' },
+    SUBMITTED: { label: tr('Awaiting approval'), cls: 'bg-amber-100 text-amber-800' },
+    APPROVED: { label: tr('Approved'), cls: 'bg-emerald-100 text-emerald-800' },
+    RETURNED: { label: tr('Returned for changes'), cls: 'bg-red-100 text-red-800' },
   }
   const item = map[status ?? 'NONE'] ?? map.NONE
   return <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium', item.cls)}>{item.label}</span>
@@ -145,11 +146,11 @@ export function ScorePill({ score, label }: { score: number | null | undefined; 
 
 export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; cls: string }> = {
-    DRAFT: { label: 'Draft', cls: 'bg-stone-200 text-stone-700' },
-    SUBMITTED: { label: 'In 360° review', cls: 'bg-amber-100 text-amber-800' },
-    COMPLETED: { label: 'Completed', cls: 'bg-emerald-100 text-emerald-800' },
-    PENDING: { label: 'Pending', cls: 'bg-amber-100 text-amber-800' },
-    SKIPPED: { label: 'Skipped', cls: 'bg-stone-200 text-stone-700' },
+    DRAFT: { label: tr('Draft'), cls: 'bg-stone-200 text-stone-700' },
+    SUBMITTED: { label: tr('In 360° review'), cls: 'bg-amber-100 text-amber-800' },
+    COMPLETED: { label: tr('Completed'), cls: 'bg-emerald-100 text-emerald-800' },
+    PENDING: { label: tr('Pending'), cls: 'bg-amber-100 text-amber-800' },
+    SKIPPED: { label: tr('Skipped'), cls: 'bg-stone-200 text-stone-700' },
   }
   const item = map[status] ?? { label: status, cls: 'bg-muted text-muted-foreground' }
   return <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium', item.cls)}>{item.label}</span>
@@ -157,9 +158,9 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function RelationshipBadge({ relationship }: { relationship: string }) {
   const map: Record<string, { label: string; cls: string }> = {
-    SUPERVISOR: { label: 'Supervisor review', cls: 'bg-brand-100 text-brand-800' },
-    PEER: { label: 'Colleague review', cls: 'bg-cyan-100 text-cyan-800' },
-    SUPERVISEE: { label: 'Upward review', cls: 'bg-emerald-100 text-emerald-800' },
+    SUPERVISOR: { label: tr('Supervisor review'), cls: 'bg-brand-100 text-brand-800' },
+    PEER: { label: tr('Colleague review'), cls: 'bg-cyan-100 text-cyan-800' },
+    SUPERVISEE: { label: tr('Upward review'), cls: 'bg-emerald-100 text-emerald-800' },
   }
   const item = map[relationship] ?? { label: RELATIONSHIP_LABELS[relationship] ?? relationship, cls: 'bg-muted text-muted-foreground' }
   return <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium', item.cls)}>{item.label}</span>
@@ -199,7 +200,7 @@ export function RatingControl({
   size?: 'sm' | 'md'
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Rating">
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label={tr('Rating')}>
       {RATING_SCALE.map((option) => (
         <button
           key={option.value}
@@ -237,7 +238,7 @@ export function HelpTip({ help, label }: { help: Help | undefined; label: string
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`What does “${label}” mean?`}
+          aria-label={tr('What does “{label}” mean?', { label: label })}
           onMouseEnter={() => setOpen(true)}
           onMouseLeave={() => setOpen(false)}
           onClick={(e) => {
@@ -258,11 +259,11 @@ export function HelpTip({ help, label }: { help: Help | undefined; label: string
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <p>
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">What it means</span>
+          <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{tr('What it means')}</span>
           {help.meaning}
         </p>
         <p>
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">For example</span>
+          <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{tr('For example')}</span>
           {help.example}
         </p>
       </PopoverContent>
@@ -292,7 +293,7 @@ export function SectionEditor({
     <div className="rounded-xl border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-3">
         <h3 className="text-sm font-bold tracking-tight">
-          <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">
+          <span className="me-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">
             {index}
           </span>
           {section.title}
@@ -302,7 +303,7 @@ export function SectionEditor({
         </h3>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>
-            {rated}/{section.items.length} rated
+            {tr('{rated}/{items} rated', { rated: rated, items: section.items.length })}
           </span>
           <ScorePill score={score} />
         </div>
@@ -321,12 +322,12 @@ export function SectionEditor({
         ))}
       </div>
       <div className="border-t bg-muted/20 px-4 py-3">
-        <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your comments</label>
+        <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Your comments')}</label>
         <textarea
           value={comments[sectionKey] ?? ''}
           onChange={(e) => onComment(sectionKey, e.target.value)}
           rows={2}
-          placeholder={`Comments on ${section.title.toLowerCase()} (optional)`}
+          placeholder={tr('Comments on {toLowerCase} (optional)', { toLowerCase: section.title.toLowerCase() })}
           className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
         />
       </div>
@@ -393,8 +394,8 @@ export function SectionComparison({ perspectives }: { perspectives: { label: str
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b bg-muted/50 text-left">
-            <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Section</th>
+          <tr className="border-b bg-muted/50 text-start">
+            <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Section')}</th>
             {perspectives.map((p) => (
               <th key={p.label} className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {p.label}
@@ -434,7 +435,7 @@ export function SectionComparison({ perspectives }: { perspectives: { label: str
 // ------------------------------------------------------------
 export function GoalOptionControl({ value, onChange }: { value: number | null; onChange: (value: number) => void }) {
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Goal assessment option">
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr('Goal assessment option')}>
       {GOAL_OPTIONS.map((option) => (
         <button
           key={option.value}
@@ -450,7 +451,7 @@ export function GoalOptionControl({ value, onChange }: { value: number | null; o
           )}
         >
           {option.label}
-          <span className={cn('ml-1 font-normal', value === option.value ? 'text-brand-50' : 'text-muted-foreground')}>
+          <span className={cn('ms-1 font-normal', value === option.value ? 'text-brand-50' : 'text-muted-foreground')}>
             · {option.short}
           </span>
         </button>
@@ -478,7 +479,7 @@ export function GoalOptionBadge({ value }: { value: number | null | undefined })
 // ------------------------------------------------------------
 export function TimeSpentControl({ value, onChange }: { value: string | null; onChange: (value: string) => void }) {
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Time spent interacting with the employee">
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr('Time spent interacting with the employee')}>
       {TIME_SPENT_OPTIONS.map((option) => (
         <button
           key={option.value}
@@ -504,7 +505,7 @@ export function SectionCommentList({ comments, who }: { comments: SectionComment
   const entries = FORM_SECTIONS.map((s) => ({ section: s.title, comment: comments[s.key] })).filter(
     (e) => e.comment && e.comment.trim().length > 0
   )
-  if (entries.length === 0) return <p className="text-sm text-muted-foreground">{who ? `${who} left no comments.` : 'No comments provided.'}</p>
+  if (entries.length === 0) return <p className="text-sm text-muted-foreground">{who ? tr('{who} left no comments.', { who: who }) : tr('No comments provided.')}</p>
   return (
     <div className="grid gap-1.5">
       {entries.map((e) => (
@@ -518,17 +519,17 @@ export function SectionCommentList({ comments, who }: { comments: SectionComment
 
 // Goals table (read-only) with self and/or manager option columns.
 export function GoalsTable({ goals, showManager = false }: { goals: Goal[]; showManager?: boolean }) {
-  if (goals.length === 0) return <p className="text-sm text-muted-foreground">No goals were recorded for this period.</p>
+  if (goals.length === 0) return <p className="text-sm text-muted-foreground">{tr('No goals were recorded for this period.')}</p>
   return (
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b bg-muted/50 text-left">
-            <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Description of goal</th>
-            <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Criteria for measurement</th>
-            <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">Self-assessment</th>
+          <tr className="border-b bg-muted/50 text-start">
+            <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Description of goal')}</th>
+            <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Criteria for measurement')}</th>
+            <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Self-assessment')}</th>
             {showManager && (
-              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">Manager’s assessment</th>
+              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Manager’s assessment')}</th>
             )}
           </tr>
         </thead>
@@ -536,7 +537,7 @@ export function GoalsTable({ goals, showManager = false }: { goals: Goal[]; show
           {goals.map((g, i) => (
             <tr key={g.id ?? i}>
               <td className="px-3 py-2.5">
-                <span className="mr-1.5 font-semibold text-muted-foreground">{i + 1}.</span>
+                <span className="me-1.5 font-semibold text-muted-foreground">{i + 1}.</span>
                 {g.description}
               </td>
               <td className="px-3 py-2.5 text-muted-foreground">{g.measurement}</td>

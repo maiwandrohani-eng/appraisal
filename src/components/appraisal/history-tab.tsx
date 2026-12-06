@@ -18,6 +18,7 @@ import {
   StatusBadge,
   type EmployeeDTO,
 } from './shared'
+import { tr, trPeriod, localizedRecord } from '@/lib/i18n'
 
 type CompletedAppraisal = {
   id: string
@@ -66,12 +67,12 @@ type ReviewGiven = {
 }
 
 const RELATIONSHIP_ORDER: Record<string, number> = { SUPERVISOR: 0, PEER: 1, SUPERVISEE: 2, SELF: 3 }
-const RELATIONSHIP_TITLE: Record<string, string> = {
+const RELATIONSHIP_TITLE: Record<string, string> = localizedRecord({
   SUPERVISOR: 'Supervisor review',
   PEER: 'Colleague review',
   SUPERVISEE: 'Upward review (direct report)',
   SELF: 'Self-assessment',
-}
+})
 
 export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refreshKey: number }) {
   const [loading, setLoading] = useState(true)
@@ -105,8 +106,8 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
     return (
       <EmptyState
         icon={<History />}
-        title="No history yet"
-        description="Create your profile in the Self-Assessment tab or switch to an existing employee to see their appraisal history."
+        title={tr('No history yet')}
+        description={tr('Create your profile in the Self-Assessment tab or switch to an existing employee to see their appraisal history.')}
       />
     )
   }
@@ -119,17 +120,16 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
     <div className="space-y-8">
       <section className="space-y-3">
         <div>
-          <h2 className="text-lg font-bold tracking-tight">My appraisal results</h2>
+          <h2 className="text-lg font-bold tracking-tight">{tr('My appraisal results')}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            The complete finalized 360° form for each period — section scores from every perspective (reviewer identities stay
-            confidential), goals with self and manager options, summary comments and signatures.
+            {tr('The complete finalized 360° form for each period — section scores from every perspective (reviewer identities stay confidential), goals with self and manager options, summary comments and signatures.')}
           </p>
         </div>
         {appraisals.length === 0 ? (
           <EmptyState
             icon={<Star />}
-            title="No completed appraisals yet"
-            description="Once your 360° reviews are all completed, the finalized result appears here."
+            title={tr('No completed appraisals yet')}
+            description={tr('Once your 360° reviews are all completed, the finalized result appears here.')}
           />
         ) : (
           <div className="grid gap-5">
@@ -143,12 +143,12 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
                   <CardContent className="space-y-4 p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-bold">{a.period}</h3>
+                        <h3 className="font-bold">{trPeriod(a.period)}</h3>
                         <StatusBadge status="COMPLETED" />
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground">Completed {formatDate(a.completedAt)}</span>
-                        <ScorePill score={a.finalScore} label="final" />
+                        <span className="text-xs text-muted-foreground">{tr('Completed {completedAt}', { completedAt: formatDate(a.completedAt) })}</span>
+                        <ScorePill score={a.finalScore} label={tr("final")} />
                         <Button
                           size="sm"
                           variant="outline"
@@ -158,12 +158,12 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
                               position: me.position,
                               department: me.department,
                               supervisorName: me.supervisorName,
-                              period: a.period,
+                              period: trPeriod(a.period),
                               finalScore: a.finalScore,
                               overallRating: a.overallRating,
                               selfRatings: a.selfRatings,
                               perspectives: a.reviews.map((r) => ({
-                                label: r.relationship === 'SUPERVISOR' ? 'Supervisor' : r.relationship === 'PEER' ? 'Colleague' : 'Upward',
+                                label: r.relationship === 'SUPERVISOR' ? tr('Supervisor') : r.relationship === 'PEER' ? tr('Colleague') : tr('Upward'),
                                 ratings: r.ratings,
                               })),
                               goals: a.goals,
@@ -184,7 +184,7 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
                             })
                           }
                         >
-                          <Printer className="me-1.5 h-3.5 w-3.5" /> PDF
+                          <Printer className="me-1.5 h-3.5 w-3.5" /> {tr('PDF')}
                         </Button>
                       </div>
                     </div>
@@ -192,9 +192,9 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
                     {/* Section scores from every perspective */}
                     <SectionComparison
                       perspectives={[
-                        { label: 'Self', ratings: a.selfRatings },
+                        { label: tr('Self'), ratings: a.selfRatings },
                         ...a.reviews.map((r) => ({
-                          label: r.relationship === 'SUPERVISOR' ? 'Supervisor' : r.relationship === 'PEER' ? 'Colleague' : 'Upward',
+                          label: r.relationship === 'SUPERVISOR' ? tr('Supervisor') : r.relationship === 'PEER' ? tr('Colleague') : tr('Upward'),
                           ratings: r.ratings,
                         })),
                       ]}
@@ -215,27 +215,27 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
 
                     {/* Goals with self and manager options */}
                     <div>
-                      <h4 className="mb-2 text-sm font-semibold">Goals and performance objectives</h4>
+                      <h4 className="mb-2 text-sm font-semibold">{tr('Goals and performance objectives')}</h4>
                       <GoalsTable goals={a.goals} showManager />
                     </div>
 
                     {/* Summary comments + overall rating */}
                     {a.overallRating != null && (
                       <p className="text-sm">
-                        <span className="font-semibold">Overall rating: </span>
+                        <span className="font-semibold">{tr('Overall rating:')} </span>
                         {goalOptionLabel(a.overallRating)}
                       </p>
                     )}
                     <div className="grid gap-3 text-sm md:grid-cols-2">
                       {a.employeeSummary && (
                         <div className="rounded-lg border p-3">
-                          <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Employee summary comment</p>
+                          <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Employee summary comment')}</p>
                           <p>{a.employeeSummary}</p>
                         </div>
                       )}
                       {a.managerSummary && (
                         <div className="rounded-lg border p-3">
-                          <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Manager summary comment</p>
+                          <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Manager summary comment')}</p>
                           <p>{a.managerSummary}</p>
                         </div>
                       )}
@@ -244,14 +244,14 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
                     {/* Discussion, development and sign-off */}
                     <div className="space-y-2 rounded-xl border p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h4 className="text-sm font-semibold">Discussion &amp; development</h4>
+                        <h4 className="text-sm font-semibold">{tr('Discussion & development')}</h4>
                         <CloseoutSteps a={a} />
                       </div>
                       {a.discussionNotes && <p className="text-sm">{a.discussionNotes}</p>}
                       {a.discussionHeldAt && <DevPlanTable plan={a.developmentPlan} />}
                       {a.employeeAcknowledgedAt && (
                         <p className="text-sm text-muted-foreground">
-                          Your response: <span className="font-medium text-foreground">{RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—'}</span>
+                          {tr('Your response:')} <span className="font-medium text-foreground">{RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—'}</span>
                           {a.employeeFinalComment ? ` — “${a.employeeFinalComment}”` : ''}
                         </p>
                       )}
@@ -259,22 +259,18 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
 
                     {/* Signature block */}
                     <div className="rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
-                      <p className="mb-1.5 font-semibold uppercase tracking-wide text-muted-foreground">Signatures</p>
+                      <p className="mb-1.5 font-semibold uppercase tracking-wide text-muted-foreground">{tr('Signatures')}</p>
                       <p>
-                        Employee: <span className="font-medium text-foreground">{a.signature ?? '—'}</span> — Date:{' '}
-                        {formatDate(a.submittedAt)}
+                        {tr('Employee:')} <span className="font-medium text-foreground">{a.signature ?? '—'}</span> {tr('— Date:{x}{submittedAt}', { x: ' ', submittedAt: formatDate(a.submittedAt) })}
                       </p>
                       <p>
-                        Immediate Supervisor: <span className="font-medium text-foreground">{a.managerSignature ?? '—'}</span> —
-                        Date: {formatDate(a.managerSignedAt)}
+                        {tr('Immediate Supervisor:')} <span className="font-medium text-foreground">{a.managerSignature ?? '—'}</span> {tr('— Date: {managerSignedAt}', { managerSignedAt: formatDate(a.managerSignedAt) })}
                       </p>
                       <p>
-                        Next-level supervisor: <span className="font-medium text-foreground">{a.nextLevelApproverName ?? '—'}</span> —
-                        Date: {formatDate(a.nextLevelApprovedAt)}
+                        {tr('Next-level supervisor:')} <span className="font-medium text-foreground">{a.nextLevelApproverName ?? '—'}</span> {tr('— Date: {nextLevelApprovedAt}', { nextLevelApprovedAt: formatDate(a.nextLevelApprovedAt) })}
                       </p>
                       <p className="mt-1 italic">
-                        The signature indicates that the content of this assessment has been reviewed with the employee but does not
-                        necessarily signify agreement with the content.
+                        {tr('The signature indicates that the content of this assessment has been reviewed with the employee but does not necessarily signify agreement with the content.')}
                       </p>
                     </div>
                   </CardContent>
@@ -287,14 +283,14 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
 
       <section className="space-y-3">
         <div>
-          <h2 className="text-lg font-bold tracking-tight">Reviews I completed</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Your manager, colleague and upward reviews of others.</p>
+          <h2 className="text-lg font-bold tracking-tight">{tr('Reviews I completed')}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{tr('Your manager, colleague and upward reviews of others.')}</p>
         </div>
         {given.length === 0 ? (
           <EmptyState
             icon={<History />}
-            title="No reviews given yet"
-            description="Reviews you complete under “Reviews to complete” appear here."
+            title={tr('No reviews given yet')}
+            description={tr('Reviews you complete under “Reviews to complete” appear here.')}
           />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -306,10 +302,10 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
                       <p className="font-semibold">{r.subjectName}</p>
                       <p className="text-xs text-muted-foreground">{r.subjectPosition}</p>
                     </div>
-                    <ScorePill score={r.myScore} label="my score" />
+                    <ScorePill score={r.myScore} label={tr('my score')} />
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {RELATIONSHIP_TITLE[r.relationship]} · {r.period} · {formatDate(r.completedAt)}
+                    {RELATIONSHIP_TITLE[r.relationship]} · {trPeriod(r.period)} · {formatDate(r.completedAt)}
                   </p>
                   {Object.keys(r.myComments ?? {}).length > 0 && (
                     <div className="rounded-lg border bg-muted/30 p-2.5">

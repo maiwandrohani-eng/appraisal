@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { api } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { EmptyState, GoalPlanBadge, Initials, ScorePill } from './shared'
+import { tr, trPeriod, localizedMap } from '@/lib/i18n'
 
 type Member = {
   id: string
@@ -24,7 +25,7 @@ type Member = {
   goalPlans: { period: string; status: string | null }[]
 }
 
-const STAGE: Record<string, { label: string; cls: string }> = {
+const STAGE: Record<string, { label: string; cls: string }> = localizedMap({
   NOT_STARTED: { label: 'Not started', cls: 'bg-muted text-muted-foreground' },
   DRAFT: { label: 'Draft', cls: 'bg-stone-200 text-stone-700' },
   IN_REVIEW: { label: 'In 360° review', cls: 'bg-amber-100 text-amber-800' },
@@ -32,7 +33,7 @@ const STAGE: Record<string, { label: string; cls: string }> = {
   ACKNOWLEDGEMENT: { label: 'Awaiting acknowledgement', cls: 'bg-brand-100 text-brand-800' },
   SIGN_OFF: { label: 'Awaiting sign-off', cls: 'bg-brand-100 text-brand-800' },
   CLOSED: { label: 'Closed', cls: 'bg-emerald-100 text-emerald-800' },
-}
+}, ['label'])
 
 // Managers / department heads: everyone in their reporting line at a glance.
 export function TeamOverview({ refreshKey }: { refreshKey: number }) {
@@ -55,28 +56,28 @@ export function TeamOverview({ refreshKey }: { refreshKey: number }) {
     }
   }, [data])
 
-  if (error) return <EmptyState icon={<Network />} title="Team overview unavailable" description={error} />
+  if (error) return <EmptyState icon={<Network />} title={tr('Team overview unavailable')} description={error} />
   if (!data) return <div className="h-48 animate-pulse rounded-xl bg-muted" />
   if (data.members.length === 0)
-    return <EmptyState icon={<Network />} title="No one reports to you" description="People who report to you, directly or indirectly, appear here." />
+    return <EmptyState icon={<Network />} title={tr('No one reports to you')} description={tr('People who report to you, directly or indirectly, appear here.')} />
 
   return (
     <div className="space-y-5">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
           <Network className="h-5 w-5 text-brand-700" />
-          Team overview{data.period ? ` — ${data.period.split(' · ')[0]}` : ''}
+          {tr('Team overview')}{data.period ? ` — ${trPeriod(data.period.split(' · ')[0])}` : ''}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Everyone in your reporting line, direct and indirect. Salary and raise information stays with HR.
+          {tr('Everyone in your reporting line, direct and indirect. Salary and raise information stays with HR.')}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          ['People', summary.total],
-          ['Submitted', `${summary.submitted}/${summary.total}`],
-          ['Closed', `${summary.closed}/${summary.total}`],
-          ['Goals approved', `${summary.plansApproved}/${summary.total}`],
+          [tr('People'), summary.total],
+          [tr('Submitted'), `${summary.submitted}/${summary.total}`],
+          [tr('Closed'), `${summary.closed}/${summary.total}`],
+          [tr('Goals approved'), `${summary.plansApproved}/${summary.total}`],
         ].map(([label, value]) => (
           <Card key={String(label)}>
             <CardContent className="p-4">
@@ -91,17 +92,17 @@ export function TeamOverview({ refreshKey }: { refreshKey: number }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Employee</TableHead>
-                <TableHead className="hidden md:table-cell">Reports to</TableHead>
-                <TableHead>Appraisal</TableHead>
-                <TableHead className="text-center">Reviews</TableHead>
-                <TableHead className="text-center">Final</TableHead>
-                <TableHead>Goal plan</TableHead>
+                <TableHead>{tr('Employee')}</TableHead>
+                <TableHead className="hidden md:table-cell">{tr('Reports to')}</TableHead>
+                <TableHead>{tr('Appraisal')}</TableHead>
+                <TableHead className="text-center">{tr('Reviews')}</TableHead>
+                <TableHead className="text-center">{tr('Final')}</TableHead>
+                <TableHead>{tr('Goal plan')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.members.map((m) => {
-                const st = m.eligible ? (STAGE[m.stage] ?? STAGE.NOT_STARTED) : { label: 'Not appraised this period', cls: 'bg-muted text-muted-foreground' }
+                const st = m.eligible ? (STAGE[m.stage] ?? STAGE.NOT_STARTED) : { label: tr('Not appraised this period'), cls: 'bg-muted text-muted-foreground' }
                 return (
                   <TableRow key={m.id}>
                     <TableCell>
@@ -125,7 +126,7 @@ export function TeamOverview({ refreshKey }: { refreshKey: number }) {
                       <div className="flex flex-wrap gap-1">
                         {m.goalPlans.map((g) => (
                           <span key={g.period} className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                            {g.period}: <GoalPlanBadge status={g.status} />
+                            {trPeriod(g.period)}: <GoalPlanBadge status={g.status} />
                           </span>
                         ))}
                       </div>

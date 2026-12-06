@@ -4,8 +4,10 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { NextIntlClientProvider } from 'next-intl'
 import en from '@/messages/en.json'
 import ar from '@/messages/ar.json'
+import { setCurrentLocale } from '@/lib/i18n'
 
-export type Locale = 'en' | 'ar'
+export type { Locale } from '@/lib/i18n'
+import type { Locale } from '@/lib/i18n'
 const MESSAGES = { en, ar }
 const KEY = 'inara.locale'
 
@@ -16,6 +18,8 @@ export const useLocale = () => useContext(LocaleContext)
 // remembered on this device.
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('en')
+  // tr() reads the language synchronously, so set it before children render
+  setCurrentLocale(locale)
 
   useEffect(() => {
     const saved = window.localStorage.getItem(KEY)

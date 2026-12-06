@@ -9,17 +9,18 @@ import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { api } from '@/lib/client'
 import { cn } from '@/lib/utils'
+import { tr, localizedList } from '@/lib/i18n'
 
 type Weights = { supervisor: number; peer: number; supervisee: number; self: number }
 type Band = { minScore: number; raise: number }
 type Scoring = { weights: Weights; raiseBands: Band[] }
 
-const WEIGHT_FIELDS: { key: keyof Weights; label: string }[] = [
+const WEIGHT_FIELDS: { key: keyof Weights; label: string }[] = localizedList([
   { key: 'supervisor', label: 'Supervisor' },
   { key: 'peer', label: 'Colleague' },
   { key: 'supervisee', label: 'Direct report (upward)' },
   { key: 'self', label: 'Self-assessment' },
-]
+], ['label'])
 
 // Administrator: the scoring weights and the final score → raise table.
 export function ScoringSettings() {
@@ -42,21 +43,21 @@ export function ScoringSettings() {
     try {
       const res = await api<{ scoring: Scoring }>('/api/settings', { method: 'PUT', body: JSON.stringify({ scoring: cfg }) })
       setCfg(res.scoring)
-      toast({ title: 'Scoring settings saved', description: 'They apply to appraisals finalized from now on.' })
+      toast({ title: tr('Scoring settings saved'), description: tr('They apply to appraisals finalized from now on.') })
     } catch (err) {
-      toast({ title: 'Could not save', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not save'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setSaving(false)
     }
   }
 
   async function recalculate() {
-    if (!window.confirm('Recalculate the current period’s completed appraisals that have no raise decision yet, using these settings?')) return
+    if (!window.confirm(tr('Recalculate the current period’s completed appraisals that have no raise decision yet, using these settings?'))) return
     try {
       const res = await api<{ updated: number; checked: number }>('/api/settings/recalculate', { method: 'POST' })
-      toast({ title: `${res.updated} of ${res.checked} appraisal(s) updated`, description: 'Decided raises were not changed.' })
+      toast({ title: tr('{updated} of {checked} appraisal(s) updated', { updated: res.updated, checked: res.checked }), description: tr('Decided raises were not changed.') })
     } catch (err) {
-      toast({ title: 'Could not recalculate', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not recalculate'), description: (err as Error).message, variant: 'destructive' })
     }
   }
 
@@ -65,16 +66,15 @@ export function ScoringSettings() {
       <CardContent className="space-y-5 p-5 text-sm">
         <div>
           <h3 className="flex items-center gap-2 font-semibold">
-            <Calculator className="h-4 w-4 text-brand-700" /> Scoring &amp; raise proposals
+            <Calculator className="h-4 w-4 text-brand-700" /> {tr('Scoring & raise proposals')}
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Changes apply to appraisals finalized from now on. When a perspective doesn’t apply (e.g. no direct reports), the remaining
-            weights are scaled up proportionally.
+            {tr('Changes apply to appraisals finalized from now on. When a perspective doesn’t apply (e.g. no direct reports), the remaining weights are scaled up proportionally.')}
           </p>
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Weights (%)</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Weights (%)')}</p>
           <div className="grid gap-3 sm:grid-cols-4">
             {WEIGHT_FIELDS.map((f) => (
               <div key={f.key} className="space-y-1">
@@ -84,18 +84,18 @@ export function ScoringSettings() {
             ))}
           </div>
           <p className={cn('text-xs', total === 100 ? 'text-muted-foreground' : 'font-medium text-red-600')}>
-            Total: {total}% {total === 100 ? '✓' : '— must be exactly 100%'}
+            {tr('Total: {total}%', { total: total })} {total === 100 ? '✓' : tr('— must be exactly 100%')}
           </p>
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Raise proposal by final score (out of 5)</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Raise proposal by final score (out of 5)')}</p>
           <div className="space-y-2">
             {cfg.raiseBands.map((b, i) => {
               const next = cfg.raiseBands[i + 1]
               return (
                 <div key={i} className="flex flex-wrap items-center gap-2">
-                  <span className="w-16 text-xs text-muted-foreground">Score from</span>
+                  <span className="w-16 text-xs text-muted-foreground">{tr('Score from')}</span>
                   <Input
                     type="number"
                     step={0.1}
@@ -105,10 +105,10 @@ export function ScoringSettings() {
                     value={b.minScore}
                     disabled={i === 0}
                     onChange={(e) => setBand(i, 'minScore', e.target.value)}
-                    aria-label={`Band ${i + 1} minimum score`}
+                    aria-label={tr('Band {x} minimum score', { x: i + 1 })}
                   />
-                  <span className="w-24 text-xs text-muted-foreground">{next ? `to below ${next.minScore}` : 'and above'}</span>
-                  <span className="text-xs text-muted-foreground">→ raise</span>
+                  <span className="w-24 text-xs text-muted-foreground">{next ? tr('to below {minScore}', { minScore: next.minScore }) : tr('and above')}</span>
+                  <span className="text-xs text-muted-foreground">{tr('→ raise')}</span>
                   <Input
                     type="number"
                     step={0.5}
@@ -117,14 +117,14 @@ export function ScoringSettings() {
                     className="w-24"
                     value={b.raise}
                     onChange={(e) => setBand(i, 'raise', e.target.value)}
-                    aria-label={`Band ${i + 1} raise percent`}
+                    aria-label={tr('Band {x} raise percent', { x: i + 1 })}
                   />
                   <span className="text-xs text-muted-foreground">%</span>
                   {i > 0 && (
                     <Button
                       variant="ghost"
                       size="sm"
-                      aria-label="Remove band"
+                      aria-label={tr('Remove band')}
                       onClick={() => setCfg((c) => c && { ...c, raiseBands: c.raiseBands.filter((_, j) => j !== i) })}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -146,18 +146,18 @@ export function ScoringSettings() {
                 })
               }
             >
-              <Plus className="mr-1 h-4 w-4" /> Add band
+              <Plus className="me-1 h-4 w-4" /> {tr('Add band')}
             </Button>
           )}
-          <p className="text-xs text-muted-foreground">HR can still adjust any proposal (up to the highest raise above) or defer it, with a reason.</p>
+          <p className="text-xs text-muted-foreground">{tr('HR can still adjust any proposal (up to the highest raise above) or defer it, with a reason.')}</p>
         </div>
 
         <div className="flex flex-wrap justify-between gap-2 border-t pt-4">
           <Button variant="outline" size="sm" onClick={recalculate}>
-            <RefreshCw className="mr-1.5 h-4 w-4" /> Recalculate undecided results
+            <RefreshCw className="me-1.5 h-4 w-4" /> {tr('Recalculate undecided results')}
           </Button>
           <Button size="sm" onClick={save} disabled={saving || total !== 100}>
-            Save scoring settings
+            {tr('Save scoring settings')}
           </Button>
         </div>
       </CardContent>

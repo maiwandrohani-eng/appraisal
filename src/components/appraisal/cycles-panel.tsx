@@ -20,11 +20,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
 import { CycleBadge, type CycleDTO } from './shared'
+import { tr, trPeriod, localizedMap } from '@/lib/i18n'
 
 type CycleRow = CycleDTO & { appraisals: number; plansApproved: number; plansAwaiting: number }
 type Action = 'open-appraisal' | 'close' | 'reopen'
 
-const ACTION_TEXT: Record<Action, { button: string; title: string; body: string }> = {
+const ACTION_TEXT: Record<Action, { button: string; title: string; body: string }> = localizedMap({
   'open-appraisal': {
     button: 'Open appraisal',
     title: 'Open the appraisal?',
@@ -40,7 +41,7 @@ const ACTION_TEXT: Record<Action, { button: string; title: string; body: string 
     title: 'Reopen this appraisal?',
     body: 'Employees who have not submitted yet can submit again. Only one appraisal can be open at a time.',
   },
-}
+}, ['button', 'title', 'body'])
 
 // ------------------------------------------------------------------
 // HR control of the half-year appraisal cycles:
@@ -63,7 +64,7 @@ export function CyclesPanel({ onChanged }: { onChanged?: () => void }) {
       setCycles(res.cycles)
       setEmployees(res.employees)
     } catch (err) {
-      toast({ title: 'Could not load appraisal cycles', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not load appraisal cycles'), description: (err as Error).message, variant: 'destructive' })
     }
   }, [toast])
 
@@ -75,11 +76,11 @@ export function CyclesPanel({ onChanged }: { onChanged?: () => void }) {
     setBusy(true)
     try {
       const res = await request
-      toast({ title, description: res.nextPlanningOpened ? `Goal planning opened for ${res.nextPlanningOpened}.` : undefined })
+      toast({ title, description: res.nextPlanningOpened ? tr('Goal planning opened for {nextPlanningOpened}.', { nextPlanningOpened: res.nextPlanningOpened }) : undefined })
       await load()
       onChanged?.()
     } catch (err) {
-      toast({ title: 'Action failed', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Action failed'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
       setPending(null)
@@ -89,13 +90,13 @@ export function CyclesPanel({ onChanged }: { onChanged?: () => void }) {
   const create = () =>
     run(
       api('/api/cycles', { method: 'POST', body: JSON.stringify({ year: Number(year), half: Number(half) }) }),
-      `H${half} ${year} created — goal planning is open`
+      tr('H{half} {year} created — goal planning is open', { half: half, year: year })
     )
 
   const act = (cycle: CycleRow, action: Action) =>
     run(
       api('/api/cycles', { method: 'PATCH', body: JSON.stringify({ id: cycle.id, action }) }),
-      `${cycle.label.split(' · ')[0]}: ${action === 'close' ? 'appraisal closed' : 'appraisal open'}`
+      `${trPeriod(cycle.label.split(' · ')[0])}: ${action === 'close' ? tr('appraisal closed') : tr('appraisal open')}`
     )
 
   return (
@@ -105,25 +106,24 @@ export function CyclesPanel({ onChanged }: { onChanged?: () => void }) {
           <div>
             <h3 className="flex items-center gap-2 font-bold">
               <CalendarRange className="h-4 w-4 text-brand-700" />
-              Appraisal cycles
+              {tr('Appraisal cycles')}
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Two per year — H1 (1 Jan – 30 Jun) and H2 (1 Jul – 31 Dec). Create a cycle in January to open goal planning; open its
-              appraisal at the end of the period.
+              {tr('Two per year — H1 (1 Jan – 30 Jun) and H2 (1 Jul – 31 Dec). Create a cycle in January to open goal planning; open its appraisal at the end of the period.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Select value={half} onValueChange={setHalf}>
-              <SelectTrigger className="h-9 w-[84px]" aria-label="Half">
+              <SelectTrigger className="h-9 w-[84px]" aria-label={tr('Half')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1">H1</SelectItem>
-                <SelectItem value="2">H2</SelectItem>
+                <SelectItem value="1">{tr('H1')}</SelectItem>
+                <SelectItem value="2">{tr('H2')}</SelectItem>
               </SelectContent>
             </Select>
             <Select value={year} onValueChange={setYear}>
-              <SelectTrigger className="h-9 w-[96px]" aria-label="Year">
+              <SelectTrigger className="h-9 w-[96px]" aria-label={tr('Year')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -135,49 +135,47 @@ export function CyclesPanel({ onChanged }: { onChanged?: () => void }) {
               </SelectContent>
             </Select>
             <Button size="sm" onClick={create} disabled={busy}>
-              <Plus className="mr-1 h-4 w-4" /> Create cycle
+              <Plus className="me-1 h-4 w-4" /> {tr('Create cycle')}
             </Button>
           </div>
         </div>
 
-        {cycles && cycles.length === 0 && <p className="text-sm text-muted-foreground">No cycles yet — create the first one.</p>}
+        {cycles && cycles.length === 0 && <p className="text-sm text-muted-foreground">{tr('No cycles yet — create the first one.')}</p>}
         <ul className="divide-y rounded-lg border">
           {(cycles ?? []).map((c) => (
             <li key={c.id} className="px-3 py-2.5">
               <div className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{c.label}</p>
+                <p className="text-sm font-semibold">{trPeriod(c.label)}</p>
                 <p className="text-xs text-muted-foreground">
-                  Goals approved {c.plansApproved}/{employees}
-                  {c.plansAwaiting > 0 ? ` · ${c.plansAwaiting} awaiting supervisor` : ''} · {c.appraisals} appraisal
-                  {c.appraisals === 1 ? '' : 's'} started
+                  {tr('Goals approved {plansApproved}/{employees}', { plansApproved: c.plansApproved, employees: employees })}
+                  {c.plansAwaiting > 0 ? tr(' · {plansAwaiting} awaiting supervisor', { plansAwaiting: c.plansAwaiting }) : ''} · {c.appraisals === 1 ? tr('1 appraisal started') : tr('{n} appraisals started', { n: c.appraisals })}
                 </p>
                 {c.status !== 'CLOSED' && (
                   <p className="text-xs text-muted-foreground">
-                    Deadlines — goals {formatDate(c.planningDeadline)} · self-assessment {formatDate(c.selfAssessmentDeadline)} · reviews{' '}
-                    {formatDate(c.reviewDeadline)}
+                    {tr('Deadlines — goals {planningDeadline} · self-assessment {selfAssessmentDeadline} · reviews{x}{reviewDeadline}', { planningDeadline: formatDate(c.planningDeadline), selfAssessmentDeadline: formatDate(c.selfAssessmentDeadline), x: ' ', reviewDeadline: formatDate(c.reviewDeadline) })}
                   </p>
                 )}
               </div>
               {c.status !== 'CLOSED' && (
                 <Button size="sm" variant="ghost" onClick={() => setEditing(editing === c.id ? null : c.id)}>
-                  <CalendarClock className="me-1.5 h-3.5 w-3.5" /> Deadlines
+                  <CalendarClock className="me-1.5 h-3.5 w-3.5" /> {tr('Deadlines')}
                 </Button>
               )}
               <CycleBadge status={c.status} />
               {c.status === 'PLANNING' && (
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => setPending({ cycle: c, action: 'open-appraisal' })}>
-                  <Unlock className="mr-1.5 h-3.5 w-3.5" /> Open appraisal
+                  <Unlock className="me-1.5 h-3.5 w-3.5" /> {tr('Open appraisal')}
                 </Button>
               )}
               {c.status === 'APPRAISAL' && (
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => setPending({ cycle: c, action: 'close' })}>
-                  <Lock className="mr-1.5 h-3.5 w-3.5" /> Close
+                  <Lock className="me-1.5 h-3.5 w-3.5" /> {tr('Close')}
                 </Button>
               )}
               {c.status === 'CLOSED' && (
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => setPending({ cycle: c, action: 'reopen' })}>
-                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reopen
+                  <RotateCcw className="me-1.5 h-3.5 w-3.5" /> {tr('Reopen')}
                 </Button>
               )}
               </div>
@@ -202,12 +200,12 @@ export function CyclesPanel({ onChanged }: { onChanged?: () => void }) {
             <>
               <AlertDialogHeader>
                 <AlertDialogTitle>
-                  {ACTION_TEXT[pending.action].title} — {pending.cycle.label.split(' · ')[0]}
+                  {ACTION_TEXT[pending.action].title} — {trPeriod(pending.cycle.label.split(' · ')[0])}
                 </AlertDialogTitle>
                 <AlertDialogDescription>{ACTION_TEXT[pending.action].body}</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+                <AlertDialogCancel disabled={busy}>{tr('Cancel')}</AlertDialogCancel>
                 <AlertDialogAction
                   disabled={busy}
                   onClick={(e) => {
@@ -242,10 +240,10 @@ function DeadlineEditor({ cycle, onSaved }: { cycle: CycleRow; onSaved: () => vo
         method: 'PATCH',
         body: JSON.stringify({ id: cycle.id, action: 'deadlines', planningDeadline: planning, selfAssessmentDeadline: self, reviewDeadline: review }),
       })
-      toast({ title: 'Deadlines saved', description: 'Reminders go out 3 days before each deadline and weekly while overdue.' })
+      toast({ title: tr('Deadlines saved'), description: tr('Reminders go out 3 days before each deadline and weekly while overdue.') })
       onSaved()
     } catch (err) {
-      toast({ title: 'Could not save deadlines', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not save deadlines'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
@@ -259,10 +257,10 @@ function DeadlineEditor({ cycle, onSaved }: { cycle: CycleRow; onSaved: () => vo
   )
   return (
     <div className="mt-2 grid gap-2 rounded-lg bg-muted/40 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
-      {field(`pl-${cycle.id}`, 'Goal plans approved by', planning, setPlanning)}
-      {field(`sa-${cycle.id}`, 'Self-assessments by', self, setSelf)}
-      {field(`rv-${cycle.id}`, '360° reviews by', review, setReview)}
-      <Button size="sm" onClick={save} disabled={busy}>Save</Button>
+      {field(`pl-${cycle.id}`, tr('Goal plans approved by'), planning, setPlanning)}
+      {field(`sa-${cycle.id}`, tr('Self-assessments by'), self, setSelf)}
+      {field(`rv-${cycle.id}`, tr('360° reviews by'), review, setReview)}
+      <Button size="sm" onClick={save} disabled={busy}>{tr('Save')}</Button>
     </div>
   )
 }

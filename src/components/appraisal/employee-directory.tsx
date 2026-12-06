@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils'
 import { Initials, type EmployeeDTO } from './shared'
 import { PersonPicker } from './person-picker'
 import { DirectoryImportDialog } from './directory-import'
+import { tr, trMessage, localizedMap } from '@/lib/i18n'
 
 // ============================================================
 // Employee Directory — managed by HR and Admin. HR imports or adds
@@ -55,12 +56,12 @@ type DirectoryEmployee = EmployeeDTO & {
   topLevel?: boolean
 }
 
-const APPRAISAL_LABELS: Record<string, { label: string; cls: string }> = {
+const APPRAISAL_LABELS: Record<string, { label: string; cls: string }> = localizedMap({
   NOT_STARTED: { label: 'Not started', cls: 'bg-stone-100 text-stone-600' },
   DRAFT: { label: 'Draft', cls: 'bg-slate-100 text-slate-700' },
   SUBMITTED: { label: 'In 360° review', cls: 'bg-amber-100 text-amber-800' },
   COMPLETED: { label: 'Completed', cls: 'bg-emerald-100 text-emerald-800' },
-}
+}, ['label'])
 
 const emptyForm = {
   id: '',
@@ -113,7 +114,7 @@ export function EmployeeDirectory({
       const res = await api<{ employees: DirectoryEmployee[] }>('/api/employees')
       setEmployees(res.employees)
     } catch (err) {
-      toast({ title: 'Could not load the directory', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not load the directory'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setLoading(false)
     }
@@ -224,19 +225,19 @@ export function EmployeeDirectory({
     try {
       if (form.id) {
         await api('/api/employees', { method: 'PATCH', body: JSON.stringify(form) })
-        toast({ title: 'Employee updated', description: `${form.fullName}'s profile has been saved.` })
+        toast({ title: tr('Employee updated'), description: tr('{fullName}\'s profile has been saved.', { fullName: form.fullName }) })
       } else {
         await api('/api/employees', { method: 'POST', body: JSON.stringify(form) })
         toast({
-          title: 'Employee added to the directory',
-          description: `${form.fullName} can now activate their account by searching their name on the sign-in screen.`,
+          title: tr('Employee added to the directory'),
+          description: tr('{fullName} can now activate their account by searching their name on the sign-in screen.', { fullName: form.fullName }),
         })
       }
       setEditOpen(false)
       await load()
       onChanged?.()
     } catch (err) {
-      toast({ title: 'Could not save the employee', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not save the employee'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setSaving(false)
     }
@@ -249,14 +250,14 @@ export function EmployeeDirectory({
         body: JSON.stringify({ id: e.id, active, leftAt }),
       })
       toast({
-        title: active ? `${e.fullName} reactivated` : `${e.fullName} marked as left`,
-        description: !active && res.followUp.length ? `Follow up: ${res.followUp.join('; ')}.` : undefined,
+        title: active ? `${e.fullName} reactivated` : tr('{fullName} marked as left', { fullName: e.fullName }),
+        description: !active && res.followUp.length ? tr('Follow up: {followUp}.', { followUp: res.followUp.map(trMessage).join('; ') }) : undefined,
       })
       setConfirmLeave(null)
       await load()
       onChanged?.()
     } catch (err) {
-      toast({ title: 'Could not update', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not update'), description: (err as Error).message, variant: 'destructive' })
     }
   }
 
@@ -268,7 +269,7 @@ export function EmployeeDirectory({
       })
       setResetCredential({ name: e.fullName, email: res.email, password: res.temporaryPassword })
     } catch (err) {
-      toast({ title: 'Could not reset the password', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not reset the password'), description: (err as Error).message, variant: 'destructive' })
     }
   }
 
@@ -276,12 +277,12 @@ export function EmployeeDirectory({
     if (!confirmDelete) return
     try {
       await api(`/api/employees?id=${confirmDelete.id}`, { method: 'DELETE' })
-      toast({ title: 'Employee removed', description: `${confirmDelete.fullName} was removed from the directory.` })
+      toast({ title: tr('Employee removed'), description: tr('{fullName} was removed from the directory.', { fullName: confirmDelete.fullName }) })
       setConfirmDelete(null)
       await load()
       onChanged?.()
     } catch (err) {
-      toast({ title: 'Could not remove the employee', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not remove the employee'), description: (err as Error).message, variant: 'destructive' })
       setConfirmDelete(null)
     }
   }
@@ -289,9 +290,9 @@ export function EmployeeDirectory({
   async function exportCsv() {
     try {
       await apiDownload('/api/employees/export', 'inara-employee-directory.csv')
-      toast({ title: 'Export ready', description: 'The employee directory was downloaded as a CSV file.' })
+      toast({ title: tr('Export ready'), description: tr('The employee directory was downloaded as a CSV file.') })
     } catch (err) {
-      toast({ title: 'Export failed', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Export failed'), description: (err as Error).message, variant: 'destructive' })
     }
   }
 
@@ -308,32 +309,31 @@ export function EmployeeDirectory({
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
             <Users className="h-5 w-5 text-brand-700" />
-            Employee Directory
+            {tr('Employee Directory')}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Add or import employees, keep their reporting lines current, and export the directory as CSV. New employees activate their
-            own account by finding their name on the sign-in screen — then they complete their appraisal.
+            {tr('Add or import employees, keep their reporting lines current, and export the directory as CSV. New employees activate their own account by finding their name on the sign-in screen — then they complete their appraisal.')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={exportCsv}>
-            <Download className="mr-1.5 h-4 w-4" /> Export CSV
+            <Download className="me-1.5 h-4 w-4" /> {tr('Export CSV')}
           </Button>
           <Button variant="outline" onClick={() => setImportOpen(true)}>
-            <FileUp className="mr-1.5 h-4 w-4" /> Import CSV
+            <FileUp className="me-1.5 h-4 w-4" /> {tr('Import CSV')}
           </Button>
           <Button onClick={openAdd}>
-            <UserRoundPlus className="mr-1.5 h-4 w-4" /> Add employee
+            <UserRoundPlus className="me-1.5 h-4 w-4" /> {tr('Add employee')}
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: 'In directory', value: stats.total, icon: <Users className="h-4 w-4" /> },
-          { label: 'Accounts activated', value: stats.activated, icon: <BadgeCheck className="h-4 w-4" /> },
-          { label: 'In 360° review', value: stats.inReview, icon: <Building2 className="h-4 w-4" /> },
-          { label: 'Completed', value: stats.completed, icon: <ShieldCheck className="h-4 w-4" /> },
+          { label: tr('In directory'), value: stats.total, icon: <Users className="h-4 w-4" /> },
+          { label: tr('Accounts activated'), value: stats.activated, icon: <BadgeCheck className="h-4 w-4" /> },
+          { label: tr('In 360° review'), value: stats.inReview, icon: <Building2 className="h-4 w-4" /> },
+          { label: tr('Completed'), value: stats.completed, icon: <ShieldCheck className="h-4 w-4" /> },
         ].map((s) => (
           <Card key={s.label}>
             <CardContent className="p-4">
@@ -349,38 +349,38 @@ export function EmployeeDirectory({
 
       <div className="space-y-2 rounded-xl border bg-card p-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, email, position, phone or code…" className="pl-9" aria-label="Search the directory" />
+          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Search name, email, position, phone or code…')} className="ps-9" aria-label={tr('Search the directory')} />
         </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          <FilterSelect label="Status" value={statusFilter} onChange={(v) => setStatusFilter(v as typeof statusFilter)}
-            options={[['ACTIVE', 'Active staff'], ['LEFT', 'Left the organization'], ['ALL', 'Active and left']]} />
-          <FilterSelect label="Department" value={deptFilter} onChange={setDeptFilter}
-            options={[['ALL', 'All departments'], ...departments.map((d) => [d, d] as [string, string])]} />
-          <FilterSelect label="Supervisor" value={supervisorFilter} onChange={(v) => { setSupervisorFilter(v); if (v === 'ALL' || v === 'NONE') setWholeTeam(false) }}
-            options={[['ALL', 'Any supervisor'], ['NONE', 'No supervisor'], ...supervisors.map((s) => [s.id, `${s.name} (${s.reports})`] as [string, string])]} />
-          <FilterSelect label="Account" value={accountFilter} onChange={(v) => setAccountFilter(v as typeof accountFilter)}
-            options={[['ALL', 'Any account status'], ['ACTIVATED', 'Activated'], ['NOT_ACTIVATED', 'Not activated yet']]} />
-          <FilterSelect label="Appraisal" value={appraisalFilter} onChange={setAppraisalFilter}
-            options={[['ALL', 'Any appraisal status'], ...Object.entries(APPRAISAL_LABELS).map(([k, v]) => [k, v.label] as [string, string])]} />
-          <FilterSelect label="HR access" value={hrFilter} onChange={(v) => setHrFilter(v as typeof hrFilter)}
-            options={[['ALL', 'Everyone'], ['HR', 'HR staff only'], ['NOT_HR', 'Not HR staff']]} />
+          <FilterSelect label={tr('Status')} value={statusFilter} onChange={(v) => setStatusFilter(v as typeof statusFilter)}
+            options={[['ACTIVE', tr('Active staff')], ['LEFT', tr('Left the organization')], ['ALL', tr('Active and left')]]} />
+          <FilterSelect label={tr('Department')} value={deptFilter} onChange={setDeptFilter}
+            options={[['ALL', tr('All departments')], ...departments.map((d) => [d, d] as [string, string])]} />
+          <FilterSelect label={tr('Supervisor')} value={supervisorFilter} onChange={(v) => { setSupervisorFilter(v); if (v === 'ALL' || v === 'NONE') setWholeTeam(false) }}
+            options={[['ALL', tr('Any supervisor')], ['NONE', tr('No supervisor')], ...supervisors.map((s) => [s.id, `${s.name} (${s.reports})`] as [string, string])]} />
+          <FilterSelect label={tr('Account')} value={accountFilter} onChange={(v) => setAccountFilter(v as typeof accountFilter)}
+            options={[['ALL', tr('Any account status')], ['ACTIVATED', tr('Activated')], ['NOT_ACTIVATED', tr('Not activated yet')]]} />
+          <FilterSelect label={tr('Appraisal')} value={appraisalFilter} onChange={setAppraisalFilter}
+            options={[['ALL', tr('Any appraisal status')], ...Object.entries(APPRAISAL_LABELS).map(([k, v]) => [k, v.label] as [string, string])]} />
+          <FilterSelect label={tr('HR access')} value={hrFilter} onChange={(v) => setHrFilter(v as typeof hrFilter)}
+            options={[['ALL', tr('Everyone')], ['HR', tr('HR staff only')], ['NOT_HR', tr('Not HR staff')]]} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-muted-foreground">
-              Showing <span className="font-semibold text-foreground">{filtered.length}</span> of {employees.length}
+              {tr('Showing')} <span className="font-semibold text-foreground">{filtered.length}</span> {tr('of {employees}', { employees: employees.length })}
             </span>
             {supervisorFilter !== 'ALL' && supervisorFilter !== 'NONE' && (
               <label className="flex items-center gap-2 text-muted-foreground">
-                <Switch checked={wholeTeam} onCheckedChange={setWholeTeam} aria-label="Include indirect reports" />
-                Include their whole team (indirect reports too)
+                <Switch checked={wholeTeam} onCheckedChange={setWholeTeam} aria-label={tr('Include indirect reports')} />
+                {tr('Include their whole team (indirect reports too)')}
               </label>
             )}
           </div>
           {filtersOn && (
             <Button variant="ghost" size="sm" onClick={clearFilters}>
-              Clear filters
+              {tr('Clear filters')}
             </Button>
           )}
         </div>
@@ -390,19 +390,19 @@ export function EmployeeDirectory({
         <CardContent className="overflow-x-auto p-0">
           {loading ? (
             <div className="flex items-center justify-center p-10 text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading the directory…
+              <Loader2 className="me-2 h-4 w-4 animate-spin" /> {tr('Loading the directory…')}
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead className="hidden md:table-cell">Department</TableHead>
-                  <TableHead className="hidden lg:table-cell">Work email</TableHead>
-                  <TableHead className="hidden sm:table-cell">Supervisor</TableHead>
-                  <TableHead className="text-center">Account</TableHead>
-                  <TableHead className="hidden text-center sm:table-cell">Appraisal</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{tr('Employee')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{tr('Department')}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{tr('Work email')}</TableHead>
+                  <TableHead className="hidden sm:table-cell">{tr('Supervisor')}</TableHead>
+                  <TableHead className="text-center">{tr('Account')}</TableHead>
+                  <TableHead className="hidden text-center sm:table-cell">{tr('Appraisal')}</TableHead>
+                  <TableHead className="text-end">{tr('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -418,16 +418,16 @@ export function EmployeeDirectory({
                               {e.fullName}
                               {e.isHR && (
                                 <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-800">
-                                  HR
+                                  {tr('HR')}
                                 </span>
                               )}
                               {e.active === false && (
                                 <span className="rounded-full bg-stone-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-stone-700">
-                                  Left{e.leftAt ? ` ${new Date(e.leftAt).toISOString().slice(0, 10)}` : ''}
+                                  {tr('Left')}{e.leftAt ? ` ${new Date(e.leftAt).toISOString().slice(0, 10)}` : ''}
                                 </span>
                               )}
                               {e.id === selfEmployeeId && (
-                                <span className="text-[10px] font-medium uppercase tracking-wide text-brand-700">you</span>
+                                <span className="text-[10px] font-medium uppercase tracking-wide text-brand-700">{tr('you')}</span>
                               )}
                             </p>
                             <p className="truncate text-xs text-muted-foreground">
@@ -440,19 +440,19 @@ export function EmployeeDirectory({
                       <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">{e.email}</TableCell>
                       <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">
                         {e.topLevel ? (
-                          <span className="italic">Top of organization</span>
+                          <span className="italic">{tr('Top of organization')}</span>
                         ) : (
-                          (e.supervisorName ?? <span className="font-medium text-amber-700">Not assigned</span>)
+                          (e.supervisorName ?? <span className="font-medium text-amber-700">{tr('Not assigned')}</span>)
                         )}
                       </TableCell>
                       <TableCell className="text-center">
                         {e.hasAccount ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                            <BadgeCheck className="h-3.5 w-3.5" /> Activated
+                            <BadgeCheck className="h-3.5 w-3.5" /> {tr('Activated')}
                           </span>
                         ) : (
                           <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
-                            Not activated
+                            {tr('Not activated')}
                           </span>
                         )}
                       </TableCell>
@@ -461,9 +461,9 @@ export function EmployeeDirectory({
                           {appraisal.label}
                         </span>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => openEdit(e)} aria-label={`Edit ${e.fullName}`}>
+                          <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => openEdit(e)} aria-label={tr("Edit {x}", { x: e.fullName })}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
                           {e.hasAccount && (
@@ -472,18 +472,18 @@ export function EmployeeDirectory({
                               size="sm"
                               className="h-8 px-2"
                               onClick={() => resetPassword(e)}
-                              aria-label={`Reset password for ${e.fullName}`}
+                              aria-label={tr('Reset password for {fullName}', { fullName: e.fullName })}
                             >
                               <KeyRound className="h-3.5 w-3.5" />
                             </Button>
                           )}
                           {e.id !== selfEmployeeId &&
                             (e.active === false ? (
-                              <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => setActive(e, true)} aria-label={`Reactivate ${e.fullName}`} title="Reactivate">
+                              <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => setActive(e, true)} aria-label={tr("Reactivate {x}", { x: e.fullName })} title={tr('Reactivate')}>
                                 <UserCheck className="h-3.5 w-3.5" />
                               </Button>
                             ) : (
-                              <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => setConfirmLeave(e)} aria-label={`Mark ${e.fullName} as left`} title="Mark as left">
+                              <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => setConfirmLeave(e)} aria-label={tr('Mark {fullName} as left', { fullName: e.fullName })} title={tr('Mark as left')}>
                                 <UserX className="h-3.5 w-3.5" />
                               </Button>
                             ))}
@@ -492,8 +492,8 @@ export function EmployeeDirectory({
                             size="sm"
                             className="h-8 px-2 text-red-600 hover:text-red-700"
                             onClick={() => setConfirmDelete(e)}
-                            aria-label={`Remove ${e.fullName}`}
-                            title="Remove (only without appraisal history)"
+                            aria-label={tr("Remove {x}", { x: e.fullName })}
+                            title={tr('Remove (only without appraisal history)')}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -505,7 +505,7 @@ export function EmployeeDirectory({
                 {filtered.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">
-                      No employees match your search.
+                      {tr('No employees match your search.')}
                     </TableCell>
                   </TableRow>
                 )}
@@ -519,34 +519,34 @@ export function EmployeeDirectory({
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{form.id ? `Edit ${form.fullName}` : 'Add an employee'}</DialogTitle>
+            <DialogTitle>{form.id ? tr("Edit {x}", { x: form.fullName }) : tr('Add an employee')}</DialogTitle>
             <DialogDescription>
               {form.id
-                ? 'HR-owned profile fields. Changes apply to the directory and, for the supervisor, to how 360° reviews are routed.'
-                : 'The employee appears in the directory immediately and activates their account by searching their name on the sign-in screen.'}
+                ? tr('HR-owned profile fields. Changes apply to the directory and, for the supervisor, to how 360° reviews are routed.')
+                : tr('The employee appears in the directory immediately and activates their account by searching their name on the sign-in screen.')}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="emp-name">Full name *</Label>
-              <Input id="emp-name" value={form.fullName} onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))} placeholder="e.g. Rana Haddad" />
+              <Label htmlFor="emp-name">{tr('Full name *')}</Label>
+              <Input id="emp-name" value={form.fullName} onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))} placeholder={tr('e.g. Rana Haddad')} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="emp-email">Work email *</Label>
-              <Input id="emp-email" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder="Your work email" />
+              <Label htmlFor="emp-email">{tr('Work email *')}</Label>
+              <Input id="emp-email" type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder={tr('Your work email')} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="emp-position">Position *</Label>
-              <Input id="emp-position" value={form.position} onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))} placeholder="e.g. Case Officer" />
+              <Label htmlFor="emp-position">{tr('Position *')}</Label>
+              <Input id="emp-position" value={form.position} onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))} placeholder={tr('e.g. Case Officer')} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="emp-dept">Department *</Label>
+              <Label htmlFor="emp-dept">{tr('Department *')}</Label>
               <Input
                 id="emp-dept"
                 list="dept-options"
                 value={form.department}
                 onChange={(e) => setForm((f) => ({ ...f, department: e.target.value }))}
-                placeholder="Choose or type a department"
+                placeholder={tr('Choose or type a department')}
                 autoComplete="off"
               />
               <datalist id="dept-options">
@@ -556,21 +556,20 @@ export function EmployeeDirectory({
               </datalist>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="emp-phone">Phone</Label>
+              <Label htmlFor="emp-phone">{tr('Phone')}</Label>
               <Input id="emp-phone" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} placeholder="+961 …" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="emp-hire">Hire date</Label>
+              <Label htmlFor="emp-hire">{tr('Hire date')}</Label>
               <Input id="emp-hire" type="date" value={form.hireDate} onChange={(e) => setForm((f) => ({ ...f, hireDate: e.target.value }))} />
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border p-3 sm:col-span-2">
               <div>
                 <Label htmlFor="emp-top" className="text-sm">
-                  Top of the organization — no supervisor
+                  {tr('Top of the organization — no supervisor')}
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  For the person nobody reports above, e.g. the Board Chair. They are not appraised in the app. Everyone else, including
-                  the CEO, needs a supervisor.
+                  {tr('For the person nobody reports above, e.g. the Board Chair. They are not appraised in the app. Everyone else, including the CEO, needs a supervisor.')}
                 </p>
               </div>
               <Switch
@@ -581,25 +580,25 @@ export function EmployeeDirectory({
             </div>
             {!form.topLevel && (
               <div className="space-y-1.5 sm:col-span-2">
-                <Label>Supervisor *</Label>
+                <Label>{tr('Supervisor *')}</Label>
                 <PersonPicker
                   people={employees.filter((e) => e.id !== form.id && e.active !== false)}
                   value={form.supervisorId}
                   onChange={(v) => setForm((f) => ({ ...f, supervisorId: v }))}
-                  placeholder="Who does this employee report to?"
+                  placeholder={tr('Who does this employee report to?')}
                 />
               </div>
             )}
             {sessionRole === 'HR' && (
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="emp-salary">Monthly base salary (HR only)</Label>
+                <Label htmlFor="emp-salary">{tr('Monthly base salary (HR only)')}</Label>
                 <Input
                   id="emp-salary"
                   type="number"
                   min={0}
                   value={form.salary}
                   onChange={(e) => setForm((f) => ({ ...f, salary: e.target.value }))}
-                  placeholder="Used to calculate the raise budget"
+                  placeholder={tr('Used to calculate the raise budget')}
                 />
               </div>
             )}
@@ -607,9 +606,9 @@ export function EmployeeDirectory({
               <div className="flex items-center justify-between rounded-lg border p-3 sm:col-span-2">
                 <div>
                   <Label htmlFor="emp-ishr" className="text-sm">
-                    HR staff member
+                    {tr('HR staff member')}
                   </Label>
-                  <p className="text-xs text-muted-foreground">HR can open the HR dashboard and every final appraisal.</p>
+                  <p className="text-xs text-muted-foreground">{tr('HR can open the HR dashboard and every final appraisal.')}</p>
                 </div>
                 <Switch id="emp-ishr" checked={form.isHR} onCheckedChange={(v) => setForm((f) => ({ ...f, isHR: v }))} />
               </div>
@@ -617,11 +616,11 @@ export function EmployeeDirectory({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditOpen(false)}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button onClick={saveEmployee} disabled={saving || !formValid}>
-              {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
-              {form.id ? 'Save changes' : 'Add to directory'}
+              {saving ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : null}
+              {form.id ? tr('Save changes') : tr('Add to directory')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -641,22 +640,21 @@ export function EmployeeDirectory({
       <Dialog open={!!confirmLeave} onOpenChange={(o) => !o && setConfirmLeave(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Mark {confirmLeave?.fullName} as having left?</DialogTitle>
+            <DialogTitle>{tr('Mark {fullName} as having left?', { fullName: confirmLeave?.fullName })}</DialogTitle>
             <DialogDescription>
-              Their appraisal history is kept. They can no longer sign in, and they are removed from people pickers and reviewer
-              selection. HR is told about any reviews, goal approvals or direct reports that need a new owner.
+              {tr('Their appraisal history is kept. They can no longer sign in, and they are removed from people pickers and reviewer selection. HR is told about any reviews, goal approvals or direct reports that need a new owner.')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="left-at">Last working day</Label>
+            <Label htmlFor="left-at">{tr('Last working day')}</Label>
             <Input id="left-at" type="date" value={leftAt} onChange={(e) => setLeftAt(e.target.value)} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmLeave(null)}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button onClick={() => confirmLeave && setActive(confirmLeave, false)}>
-              <UserX className="mr-1.5 h-4 w-4" /> Mark as left
+              <UserX className="me-1.5 h-4 w-4" /> {tr('Mark as left')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -666,19 +664,19 @@ export function EmployeeDirectory({
       <Dialog open={!!resetCredential} onOpenChange={(open) => !open && setResetCredential(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Temporary password for {resetCredential?.name}</DialogTitle>
+            <DialogTitle>{tr('Temporary password for {name}', { name: resetCredential?.name })}</DialogTitle>
             <DialogDescription>
-              This unique password is shown once. Share it securely with {resetCredential?.email}, then ask them to change it after signing in.
+              {tr('This unique password is shown once. Share it securely with {email}, then ask them to change it after signing in.', { email: resetCredential?.email })}
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-2">
             <Input readOnly value={resetCredential?.password ?? ''} className="font-mono" />
             <Button type="button" variant="outline" onClick={() => resetCredential && navigator.clipboard.writeText(resetCredential.password)}>
-              <Copy className="mr-1.5 h-4 w-4" /> Copy
+              <Copy className="me-1.5 h-4 w-4" /> {tr('Copy')}
             </Button>
           </div>
           <DialogFooter>
-            <Button onClick={() => setResetCredential(null)}>Done</Button>
+            <Button onClick={() => setResetCredential(null)}>{tr('Done')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -687,18 +685,17 @@ export function EmployeeDirectory({
       <Dialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Remove {confirmDelete?.fullName}?</DialogTitle>
+            <DialogTitle>{tr('Remove {fullName}?', { fullName: confirmDelete?.fullName })}</DialogTitle>
             <DialogDescription>
-              This deletes their directory entry and login account. Employees with appraisal history cannot be deleted — edit the profile
-              instead.
+              {tr('This deletes their directory entry and login account. Employees with appraisal history cannot be deleted — edit the profile instead.')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmDelete(null)}>
-              Keep employee
+              {tr('Keep employee')}
             </Button>
             <Button variant="destructive" onClick={deleteEmployee}>
-              <Trash2 className="mr-1.5 h-4 w-4" /> Remove
+              <Trash2 className="me-1.5 h-4 w-4" /> {tr('Remove')}
             </Button>
           </DialogFooter>
         </DialogContent>

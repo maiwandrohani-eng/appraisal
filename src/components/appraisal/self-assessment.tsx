@@ -26,15 +26,16 @@ import {
 } from './shared'
 import { CloseoutSteps, DevPlanTable, RESPONSE_LABEL, type DevAction } from './signoffs'
 import { PersonPicker } from './person-picker'
+import { tr, trPeriod, localizedList } from '@/lib/i18n'
 
 type StepKey = 'profile' | 'ratings' | 'goals' | 'submit'
 
-const STEPS: { key: StepKey; title: string; caption: string }[] = [
+const STEPS: { key: StepKey; title: string; caption: string }[] = localizedList([
   { key: 'profile', title: 'My Profile', caption: 'Your details and supervisor' },
   { key: 'ratings', title: 'Competencies', caption: 'All 27 form items + comments' },
   { key: 'goals', title: 'Goals & Summary', caption: 'Assess your approved goals' },
   { key: 'submit', title: 'Review & Sign', caption: 'Confirm and submit' },
-]
+], ['title', 'caption'])
 
 type AppraisalState = {
   id: string
@@ -149,7 +150,7 @@ export function SelfAssessment({
         setEmployeeSummary(res.appraisal.employeeSummary ?? '')
       }
     } catch (err) {
-      toast({ title: 'Could not load your assessment', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not load your assessment'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setLoading(false)
     }
@@ -207,10 +208,10 @@ export function SelfAssessment({
         body: JSON.stringify({ id: me.id, phone: phone.trim(), hireDate: hireDate || null, supervisorId }),
       })
       onProfileCreated(res.employee)
-      toast({ title: 'Profile updated', description: 'Your contact details and supervisor have been saved.' })
+      toast({ title: tr('Profile updated'), description: tr('Your contact details and supervisor have been saved.') })
       setStep(1)
     } catch (err) {
-      toast({ title: 'Could not save your profile', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not save your profile'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setSaving(false)
     }
@@ -250,12 +251,12 @@ export function SelfAssessment({
         }
       )
       toast({
-        title: 'Self-assessment submitted',
-        description: `Routed to your ${res.routedTo.map((r) => r.relationshipLabel.toLowerCase()).join(', ')} reviewers. Their identities and feedback stay confidential.`,
+        title: tr('Self-assessment submitted'),
+        description: tr('Routed to your {map} reviewers. Their identities and feedback stay confidential.', { map: res.routedTo.map((r) => r.relationshipLabel.toLowerCase()).join(', ') }),
       })
       await load()
     } catch (err) {
-      toast({ title: 'Could not submit', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not submit'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setSubmitting(false)
     }
@@ -279,8 +280,8 @@ export function SelfAssessment({
     return (
       <EmptyState
         icon={<UserRound />}
-        title="Activate your account first"
-        description="Search your name in the HR employee directory from the “First time” tab on the sign-in screen, then continue here."
+        title={tr('Activate your account first')}
+        description={tr('Search your name in the HR employee directory from the “First time” tab on the sign-in screen, then continue here.')}
       />
     )
   }
@@ -289,8 +290,8 @@ export function SelfAssessment({
     return (
       <EmptyState
         icon={<CalendarClock />}
-        title="No appraisal is open right now"
-        description="Appraisals happen twice a year — H1 (1 Jan – 30 Jun) and H2 (1 Jul – 31 Dec). HR opens each one at the end of the period. Meanwhile, plan your goals for the coming six months in the Goals tab."
+        title={tr('No appraisal is open right now')}
+        description={tr('Appraisals happen twice a year — H1 (1 Jan – 30 Jun) and H2 (1 Jul – 31 Dec). HR opens each one at the end of the period. Meanwhile, plan your goals for the coming six months in the Goals tab.')}
       />
     )
   }
@@ -299,8 +300,8 @@ export function SelfAssessment({
     return (
       <EmptyState
         icon={<CalendarClock />}
-        title={`You are not appraised in ${cycle.label.split(' · ')[0]}`}
-        description={eligibility.reason ?? 'Contact HR if you think this is wrong.'}
+        title={tr('You are not appraised in {x}', { x: trPeriod(cycle.label.split(' · ')[0]) })}
+        description={eligibility.reason ?? tr('Contact HR if you think this is wrong.')}
       />
     )
   }
@@ -310,7 +311,7 @@ export function SelfAssessment({
   return (
     <div className="space-y-5">
       {/* Step indicator — all steps on one page */}
-      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Assessment steps">
+      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={tr('Assessment steps')}>
         {STEPS.map((s, i) => {
           const done = i < step
           const active = i === step
@@ -346,10 +347,10 @@ export function SelfAssessment({
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold tracking-tight">
-                Step {step + 1} of 4 — {current.title}
+                {tr('Step {x} of 4 — {title}', { x: step + 1, title: current.title })}
               </h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                360° Performance Appraisal · Appraisal period: {cycle.label}
+                {tr('360° Performance Appraisal · Appraisal period: {label}', { label: trPeriod(cycle.label) })}
                 {cycle.selfAssessmentDeadline && (
                   <span
                     className={cn(
@@ -357,59 +358,57 @@ export function SelfAssessment({
                       new Date(cycle.selfAssessmentDeadline) < new Date() ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'
                     )}
                   >
-                    {new Date(cycle.selfAssessmentDeadline) < new Date() ? 'Overdue — was due ' : 'Due '}
+                    {new Date(cycle.selfAssessmentDeadline) < new Date() ? tr('Overdue — was due ') : tr('Due ')}
                     {formatDate(cycle.selfAssessmentDeadline)}
                   </span>
                 )}
               </p>
             </div>
-            {!me && <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800">Profile pending</span>}
+            {!me && <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800">{tr('Profile pending')}</span>}
           </div>
 
           {/* -------------------------------- Step 1 — profile -------------------------------- */}
           {current.key === 'profile' && (
             <div className="space-y-5">
               <p className="text-sm text-muted-foreground">
-                Confirm your profile and identify your supervisor. Your name, work email, position and department come from the HR-managed
-                employee directory — contact HR to correct them. When you submit the completed form, it goes at the same time to your
-                supervisor, one colleague who reports to the same supervisor, and one of your direct reports.
+                {tr('Confirm your profile and identify your supervisor. Your name, work email, position and department come from the HR-managed employee directory — contact HR to correct them. When you submit the completed form, it goes at the same time to your supervisor, one colleague who reports to the same supervisor, and one of your direct reports.')}
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="fullName">Employee name</Label>
+                  <Label htmlFor="fullName">{tr('Employee name')}</Label>
                   <Input id="fullName" value={fullName} disabled autoComplete="name" aria-describedby="hr-managed-hint" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email">Work email</Label>
+                  <Label htmlFor="email">{tr('Work email')}</Label>
                   <Input id="email" type="email" value={email} disabled autoComplete="email" aria-describedby="hr-managed-hint" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="position">Position</Label>
+                  <Label htmlFor="position">{tr('Position')}</Label>
                   <Input id="position" value={position} disabled aria-describedby="hr-managed-hint" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="department">Department</Label>
+                  <Label htmlFor="department">{tr('Department')}</Label>
                   <Input id="department" value={department} disabled aria-describedby="hr-managed-hint" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Phone (optional)</Label>
+                  <Label htmlFor="phone">{tr('Phone (optional)')}</Label>
                   <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+961 …" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="hireDate">Hire date</Label>
+                  <Label htmlFor="hireDate">{tr('Hire date')}</Label>
                   <Input id="hireDate" type="date" value={hireDate} onChange={(e) => setHireDate(e.target.value)} />
                 </div>
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="supervisor">Identify your supervisor *</Label>
+                  <Label htmlFor="supervisor">{tr('Identify your supervisor *')}</Label>
                   <PersonPicker
                     id="supervisor"
                     people={supervisorOptions}
                     value={supervisorId}
                     onChange={setSupervisorId}
-                    placeholder="Who do you report to?"
+                    placeholder={tr('Who do you report to?')}
                   />
                   <p className="text-xs text-muted-foreground" id="hr-managed-hint">
-                    Your submitted form is routed to your supervisor for the manager review. HR can correct any directory field for you.
+                    {tr('Your submitted form is routed to your supervisor for the manager review. HR can correct any directory field for you.')}
                   </p>
                 </div>
               </div>
@@ -418,8 +417,8 @@ export function SelfAssessment({
                   onClick={saveProfile}
                   disabled={saving || !supervisorId}
                 >
-                  {saving ? 'Saving…' : 'Save & continue'}
-                  <ChevronRight className="ml-1 h-4 w-4" />
+                  {saving ? tr('Saving…') : tr('Save & continue')}
+                  <ChevronRight className="ms-1 h-4 w-4 rtl:rotate-180" />
                 </Button>
               </div>
             </div>
@@ -429,13 +428,12 @@ export function SelfAssessment({
           {current.key === 'ratings' && (
             <div className="space-y-4">
               <div className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">
-                <p className="font-medium text-foreground">Rating definitions</p>
+                <p className="font-medium text-foreground">{tr('Rating definitions')}</p>
                 <p className="mt-1">
-                  5 = Exceptional · 4 = Exceeds Expectations · 3 = Meets Expectations · 2 = Below Expectations · 1 = Needs Improvement
+                  {tr('5 = Exceptional · 4 = Exceeds Expectations · 3 = Meets Expectations · 2 = Below Expectations · 1 = Needs Improvement')}
                 </p>
                 <p className="mt-1">
-                  Rated <span className="font-semibold text-foreground">{ratedCount}/27</span> items — every item is required before
-                  you can continue.
+                  {tr('Rated')} <span className="font-semibold text-foreground">{ratedCount}/27</span> {tr('items — every item is required before you can continue.')}
                 </p>
               </div>
               {FORM_SECTIONS.map((section, i) => (
@@ -451,10 +449,10 @@ export function SelfAssessment({
               ))}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Button variant="outline" onClick={() => setStep(0)}>
-                  <ChevronLeft className="mr-1 h-4 w-4" /> Back
+                  <ChevronLeft className="me-1 h-4 w-4 rtl:rotate-180" /> {tr('Back')}
                 </Button>
                 <Button disabled={!allRated} onClick={() => saveDraft(2)}>
-                  Continue <ChevronRight className="ml-1 h-4 w-4" />
+                  {tr('Continue')} <ChevronRight className="ms-1 h-4 w-4 rtl:rotate-180" />
                 </Button>
               </div>
             </div>
@@ -464,10 +462,9 @@ export function SelfAssessment({
           {current.key === 'goals' && (
             <div className="space-y-5">
               <div>
-                <h3 className="text-sm font-bold">Goals and performance objectives</h3>
+                <h3 className="text-sm font-bold">{tr('Goals and performance objectives')}</h3>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  These are the goals you planned for this period and your supervisor approved. They are locked — assess how far you
-                  achieved each one.
+                  {tr('These are the goals you planned for this period and your supervisor approved. They are locked — assess how far you achieved each one.')}
                 </p>
               </div>
               {!goalsApproved ? (
@@ -475,12 +472,12 @@ export function SelfAssessment({
                   <Target className="mt-0.5 h-5 w-5 shrink-0" />
                   <div>
                     <p className="font-semibold">
-                      {goalPlan ? `Your goal plan is: ${GOAL_STATUS_LABELS[goalPlan.status] ?? goalPlan.status}` : 'You have no goal plan for this period'}
+                      {goalPlan ? tr('Your goal plan is: {x}', { x: GOAL_STATUS_LABELS[goalPlan.status] ?? goalPlan.status }) : tr('You have no goal plan for this period')}
                     </p>
                     <p className="mt-0.5">
                       {goalPlan?.status === 'SUBMITTED'
-                        ? 'Ask your supervisor to approve your goals in their Goals tab. You can submit this appraisal once they are approved.'
-                        : 'Plan your goals in the Goals tab and submit them to your supervisor. You can submit this appraisal once they are approved.'}
+                        ? tr('Ask your supervisor to approve your goals in their Goals tab. You can submit this appraisal once they are approved.')
+                        : tr('Plan your goals in the Goals tab and submit them to your supervisor. You can submit this appraisal once they are approved.')}
                     </p>
                   </div>
                 </div>
@@ -489,17 +486,17 @@ export function SelfAssessment({
                   {goals.map((g, i) => (
                     <div key={g.id} className="rounded-xl border p-4">
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <p className="text-sm font-semibold">Goal {i + 1}</p>
+                        <p className="text-sm font-semibold">{tr('Goal {x}', { x: i + 1 })}</p>
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                          <Lock className="h-3 w-3" /> Approved{goalPlan?.decidedByName ? ` by ${goalPlan.decidedByName}` : ''}
+                          <Lock className="h-3 w-3" /> {tr('Approved')}{goalPlan?.decidedByName ? ` by ${goalPlan.decidedByName}` : ''}
                         </span>
                       </div>
                       <p className="text-sm">{g.description}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">Measured by:</span> {g.measurement}
+                        <span className="font-medium text-foreground">{tr('Measured by:')}</span> {g.measurement}
                       </p>
                       <div className="mt-3 space-y-1.5">
-                        <Label className="text-xs">Self-assessment of this goal *</Label>
+                        <Label className="text-xs">{tr('Self-assessment of this goal *')}</Label>
                         <div className="flex flex-wrap gap-1.5">
                           {GOAL_OPTIONS.map((o) => (
                             <button
@@ -526,45 +523,45 @@ export function SelfAssessment({
               )}
               <div className="grid gap-4 rounded-xl border bg-muted/20 p-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="careerGoals">Career goals (optional)</Label>
+                  <Label htmlFor="careerGoals">{tr('Career goals (optional)')}</Label>
                   <Textarea
                     id="careerGoals"
                     rows={2}
                     value={careerGoals}
                     onChange={(e) => setCareerGoals(e.target.value)}
-                    placeholder="Where would you like to grow in the next 1–2 years?"
+                    placeholder={tr('Where would you like to grow in the next 1–2 years?')}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="developmentNeeds">Development needs (optional)</Label>
+                  <Label htmlFor="developmentNeeds">{tr('Development needs (optional)')}</Label>
                   <Textarea
                     id="developmentNeeds"
                     rows={2}
                     value={developmentNeeds}
                     onChange={(e) => setDevelopmentNeeds(e.target.value)}
-                    placeholder="Skills, training or support that would help you."
+                    placeholder={tr('Skills, training or support that would help you.')}
                   />
                 </div>
                 <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Your supervisor uses these to agree development actions with you at the appraisal discussion.
+                  {tr('Your supervisor uses these to agree development actions with you at the appraisal discussion.')}
                 </p>
               </div>
               <div className="space-y-2 rounded-xl border bg-muted/20 p-4">
-                <Label htmlFor="employeeSummary">Employee summary comment</Label>
+                <Label htmlFor="employeeSummary">{tr('Employee summary comment')}</Label>
                 <Textarea
                   id="employeeSummary"
                   value={employeeSummary}
                   onChange={(e) => setEmployeeSummary(e.target.value)}
                   rows={3}
-                  placeholder="Summarize your performance this period for the reviewers and HR."
+                  placeholder={tr('Summarize your performance this period for the reviewers and HR.')}
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Button variant="outline" onClick={() => setStep(1)}>
-                  <ChevronLeft className="mr-1 h-4 w-4" /> Back
+                  <ChevronLeft className="me-1 h-4 w-4 rtl:rotate-180" /> {tr('Back')}
                 </Button>
                 <Button disabled={!goalsValid} onClick={() => saveDraft(3)}>
-                  Continue <ChevronRight className="ml-1 h-4 w-4" />
+                  {tr('Continue')} <ChevronRight className="ms-1 h-4 w-4 rtl:rotate-180" />
                 </Button>
               </div>
             </div>
@@ -581,48 +578,45 @@ export function SelfAssessment({
                     <p className="text-muted-foreground">
                       {position || '—'} · {department || '—'}
                     </p>
-                    <p className="text-muted-foreground">Supervisor: {directory.find((e) => e.id === supervisorId)?.fullName ?? '—'}</p>
+                    <p className="text-muted-foreground">{tr('Supervisor: {x}', { x: directory.find((e) => e.id === supervisorId)?.fullName ?? '—' })}</p>
                   </div>
                 </div>
               </div>
 
               <div>
-                <h3 className="mb-2 text-sm font-semibold">Your competency ratings by section</h3>
-                <SectionComparison perspectives={[{ label: 'Self', ratings }]} />
+                <h3 className="mb-2 text-sm font-semibold">{tr('Your competency ratings by section')}</h3>
+                <SectionComparison perspectives={[{ label: tr('Self'), ratings }]} />
               </div>
 
               <div>
-                <h3 className="mb-2 text-sm font-semibold">Your goals and self-assessment</h3>
+                <h3 className="mb-2 text-sm font-semibold">{tr('Your goals and self-assessment')}</h3>
                 <GoalsTable goals={goals} />
               </div>
 
               {employeeSummary.trim().length > 0 && (
                 <div className="rounded-lg border p-3 text-sm">
-                  <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Employee summary comment</p>
+                  <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Employee summary comment')}</p>
                   <p>{employeeSummary}</p>
                 </div>
               )}
 
               <p className="rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm text-brand-900">
-                On submit, your complete form is routed at the same time to your supervisor, one colleague who reports to the same
-                supervisor, and one of your direct reports. When all reviews are in, the weighted final result goes to the HR
-                dashboard with a proposed salary raise.
+                {tr('On submit, your complete form is routed at the same time to your supervisor, one colleague who reports to the same supervisor, and one of your direct reports. When all reviews are in, the weighted final result goes to the HR dashboard with a proposed salary raise.')}
               </p>
 
               <div className="space-y-2">
-                <Label htmlFor="signature">Type your full name to sign *</Label>
+                <Label htmlFor="signature">{tr('Type your full name to sign *')}</Label>
                 <Input id="signature" value={signature} onChange={(e) => setSignature(e.target.value)} placeholder={fullName} />
                 <p className="text-xs text-muted-foreground">
-                  Signature date: {formatDate(new Date())} — the signature indicates the assessment has been reviewed; final results are
-                  discussed with your supervisor.
+                  {tr('Signature date: {x} — the signature indicates the assessment has been reviewed; final results are discussed with your supervisor.', { x: formatDate(new Date()) })}
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Button variant="outline" onClick={() => setStep(2)}>
-                  <ChevronLeft className="mr-1 h-4 w-4" /> Back
+                  <ChevronLeft className="me-1 h-4 w-4 rtl:rotate-180" /> {tr('Back')}
                 </Button>
                 <Button disabled={signature.trim().length < 2 || submitting} onClick={submitAssessment}>
-                  {submitting ? 'Submitting…' : 'Sign & submit'}
+                  {submitting ? tr('Submitting…') : tr('Sign & submit')}
                 </Button>
               </div>
             </div>
@@ -654,17 +648,17 @@ function SubmittedView({ appraisal, onChanged }: { appraisal: AppraisalState; on
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold tracking-tight">{appraisal.period}</h2>
+                <h2 className="text-lg font-bold tracking-tight">{trPeriod(appraisal.period)}</h2>
                 <StatusBadge status={appraisal.status} />
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                Submitted {formatDate(appraisal.submittedAt)} · Self-assessment score{' '}
+                {tr('Submitted {submittedAt} · Self-assessment score{x}', { submittedAt: formatDate(appraisal.submittedAt), x: ' ' })}
                 <span className="font-semibold">{selfScore?.toFixed(2)}</span>/5
               </p>
             </div>
             {complete && appraisal.finalScore != null && (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center">
-                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Final score</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{tr('Final score')}</p>
                 <p className="text-2xl font-bold text-emerald-800">{appraisal.finalScore.toFixed(2)}</p>
               </div>
             )}
@@ -672,9 +666,9 @@ function SubmittedView({ appraisal, onChanged }: { appraisal: AppraisalState; on
 
           <div className="mt-5">
             <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
-              <span>360° review progress</span>
+              <span>{tr('360° review progress')}</span>
               <span>
-                {done}/{total} reviews completed
+                {tr('{done}/{total} reviews completed', { done: done, total: total })}
               </span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -688,18 +682,18 @@ function SubmittedView({ appraisal, onChanged }: { appraisal: AppraisalState; on
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <RelationshipBadge relationship={r.relationship} />
                   {r.status === 'COMPLETED' ? (
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-label="Completed" />
+                    <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-label={tr('Completed')} />
                   ) : (
-                    <CircleDashed className="h-5 w-5 text-amber-500" aria-label="Pending" />
+                    <CircleDashed className="h-5 w-5 text-amber-500" aria-label={tr('Pending')} />
                   )}
                 </div>
                 <p className="text-sm font-semibold">
-                  {r.relationship === 'SUPERVISOR' ? 'Your supervisor' : r.relationship === 'PEER' ? 'A colleague of yours' : 'One of your direct reports'}
+                  {r.relationship === 'SUPERVISOR' ? tr('Your supervisor') : r.relationship === 'PEER' ? tr('A colleague of yours') : tr('One of your direct reports')}
                 </p>
-                <p className="text-xs text-muted-foreground">Reviewer identity is confidential</p>
+                <p className="text-xs text-muted-foreground">{tr('Reviewer identity is confidential')}</p>
                 {r.score != null && (
                   <div className="mt-2">
-                    <ScorePill score={r.score} label="score" />
+                    <ScorePill score={r.score} label={tr("score")} />
                   </div>
                 )}
               </li>
@@ -710,29 +704,29 @@ function SubmittedView({ appraisal, onChanged }: { appraisal: AppraisalState; on
             <p className="mt-3 text-xs text-muted-foreground">
               {appraisal.reviews.find((r) => r.relationship === 'PEER')
                 ? ''
-                : 'No colleague shares your supervisor — the peer review is not applicable. '}
+                : tr('No colleague shares your supervisor — the peer review is not applicable. ')}
               {appraisal.reviews.find((r) => r.relationship === 'SUPERVISEE')
                 ? ''
-                : 'You have no direct reports — the upward review is not applicable. '}
-              The final score is re-weighted across the available perspectives.
+                : tr('You have no direct reports — the upward review is not applicable. ')}
+              {tr('The final score is re-weighted across the available perspectives.')}
             </p>
           )}
 
           {complete && (
             <div className="mt-6 space-y-4 border-t pt-5">
               <div>
-                <h3 className="mb-2 text-sm font-semibold">Goals — self and manager assessment</h3>
+                <h3 className="mb-2 text-sm font-semibold">{tr('Goals — self and manager assessment')}</h3>
                 <GoalsTable goals={goalsWithManager} showManager />
               </div>
               {appraisal.overallRating != null && (
                 <p className="text-sm">
-                  <span className="font-semibold">Overall rating: </span>
+                  <span className="font-semibold">{tr('Overall rating:')} </span>
                   {goalOptionLabel(appraisal.overallRating)}
                 </p>
               )}
               {appraisal.managerSummary && (
                 <div className="rounded-lg border p-3 text-sm">
-                  <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Manager summary comment</p>
+                  <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Manager summary comment')}</p>
                   <p>{appraisal.managerSummary}</p>
                 </div>
               )}
@@ -746,19 +740,18 @@ function SubmittedView({ appraisal, onChanged }: { appraisal: AppraisalState; on
       {complete && (
         <Card>
           <CardContent className="space-y-4 p-5 sm:p-6">
-            <h3 className="text-sm font-semibold">Section scores — every perspective</h3>
+            <h3 className="text-sm font-semibold">{tr('Section scores — every perspective')}</h3>
             <SectionComparison
               perspectives={[
-                { label: 'Self', ratings: appraisal.selfRatings },
+                { label: tr('Self'), ratings: appraisal.selfRatings },
                 ...appraisal.reviews.map((r) => ({
-                  label: r.relationship === 'SUPERVISOR' ? 'Supervisor' : r.relationship === 'PEER' ? 'Colleague' : 'Upward',
+                  label: r.relationship === 'SUPERVISOR' ? tr('Supervisor') : r.relationship === 'PEER' ? tr('Colleague') : tr('Upward'),
                   ratings: r.ratings,
                 })),
               ]}
             />
             <p className="text-xs text-muted-foreground">
-              Reviewer identities stay confidential — scores are shown by relationship. The full completed form with all comments is
-              available in the History tab.
+              {tr('Reviewer identities stay confidential — scores are shown by relationship. The full completed form with all comments is available in the History tab.')}
             </p>
           </CardContent>
         </Card>
@@ -778,10 +771,10 @@ function CloseoutCard({ appraisal: a, onChanged }: { appraisal: AppraisalState; 
     setBusy(true)
     try {
       await api('/api/signoffs', { method: 'POST', body: JSON.stringify({ appraisalId: a.id, action: 'acknowledge', response, comment }) })
-      toast({ title: 'Appraisal acknowledged', description: 'It now goes to the next-level supervisor for the final sign-off.' })
+      toast({ title: tr('Appraisal acknowledged'), description: tr('It now goes to the next-level supervisor for the final sign-off.') })
       onChanged()
     } catch (err) {
-      toast({ title: 'Could not acknowledge', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not acknowledge'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
@@ -791,30 +784,30 @@ function CloseoutCard({ appraisal: a, onChanged }: { appraisal: AppraisalState; 
     <Card className={!a.discussionHeldAt || a.employeeAcknowledgedAt ? undefined : 'border-amber-300'}>
       <CardContent className="space-y-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">Discussion &amp; sign-off</h3>
+          <h3 className="text-sm font-semibold">{tr('Discussion & sign-off')}</h3>
           <CloseoutSteps a={a} />
         </div>
         {!a.discussionHeldAt ? (
-          <p className="text-sm text-muted-foreground">Your supervisor will meet you to discuss the result and agree development actions.</p>
+          <p className="text-sm text-muted-foreground">{tr('Your supervisor will meet you to discuss the result and agree development actions.')}</p>
         ) : (
           <>
             <div className="rounded-lg border p-3 text-sm">
-              <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Discussion summary — {formatDate(a.discussionHeldAt)}</p>
+              <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Discussion summary — {discussionHeldAt}', { discussionHeldAt: formatDate(a.discussionHeldAt) })}</p>
               <p>{a.discussionNotes}</p>
             </div>
             <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase text-muted-foreground">Agreed development plan</p>
+              <p className="mb-1.5 text-xs font-semibold uppercase text-muted-foreground">{tr('Agreed development plan')}</p>
               <DevPlanTable plan={a.developmentPlan} />
             </div>
           </>
         )}
         {a.discussionHeldAt && !a.employeeAcknowledgedAt && (
           <div className="space-y-3 rounded-lg bg-muted/40 p-4">
-            <p className="text-sm font-medium">Do you agree with your appraisal?</p>
+            <p className="text-sm font-medium">{tr('Do you agree with your appraisal?')}</p>
             <div className="flex flex-wrap gap-2">
               {(['AGREE', 'PARTLY', 'DISAGREE'] as const).map((r) => (
                 <Button key={r} type="button" size="sm" variant={response === r ? 'default' : 'outline'} onClick={() => setResponse(r)}>
-                  {r === 'AGREE' ? 'I agree' : r === 'PARTLY' ? 'I partly agree' : 'I disagree'}
+                  {r === 'AGREE' ? tr('I agree') : r === 'PARTLY' ? tr('I partly agree') : tr('I disagree')}
                 </Button>
               ))}
             </div>
@@ -822,25 +815,25 @@ function CloseoutCard({ appraisal: a, onChanged }: { appraisal: AppraisalState; 
               rows={2}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder={response && response !== 'AGREE' ? 'Explain what you disagree with (required) — HR will see this.' : 'Your comments (optional)'}
+              placeholder={response && response !== 'AGREE' ? tr('Explain what you disagree with (required) — HR will see this.') : tr('Your comments (optional)')}
             />
             <p className="text-xs text-muted-foreground">
-              Acknowledging confirms the appraisal was discussed with you; it does not mean you agree. Disagreements are sent to HR.
+              {tr('Acknowledging confirms the appraisal was discussed with you; it does not mean you agree. Disagreements are sent to HR.')}
             </p>
             <div className="flex justify-end">
               <Button disabled={busy || !response || (response !== 'AGREE' && !comment.trim())} onClick={acknowledge}>
-                Acknowledge
+                {tr('Acknowledge')}
               </Button>
             </div>
           </div>
         )}
         {a.employeeAcknowledgedAt && (
           <p className="text-sm">
-            You responded: <span className="font-semibold">{RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—'}</span>
+            {tr('You responded:')} <span className="font-semibold">{RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—'}</span>
             {a.employeeFinalComment ? ` — “${a.employeeFinalComment}”` : ''}
             {a.nextLevelApprovedAt
-              ? ` · Signed off by ${a.nextLevelApproverName} on ${formatDate(a.nextLevelApprovedAt)}.`
-              : ' · Waiting for the next-level sign-off.'}
+              ? tr(' · Signed off by {nextLevelApproverName} on {nextLevelApprovedAt}.', { nextLevelApproverName: a.nextLevelApproverName, nextLevelApprovedAt: formatDate(a.nextLevelApprovedAt) })
+              : tr(' · Waiting for the next-level sign-off.')}
           </p>
         )}
       </CardContent>

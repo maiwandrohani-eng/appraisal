@@ -13,6 +13,7 @@ import { api, formatDate } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { EmptyState, Initials, type EmployeeDTO } from './shared'
 import { PersonPicker } from './person-picker'
+import { tr, localizedRecord } from '@/lib/i18n'
 
 type Person = { id: string; fullName: string; position: string; department: string }
 type Message = {
@@ -35,7 +36,7 @@ type FeedbackData = {
 type Copies = { copySupervisor: boolean; copyHR: boolean; copyCEO: boolean }
 const NO_COPIES: Copies = { copySupervisor: false, copyHR: false, copyCEO: false }
 
-const COPIED_AS: Record<string, string> = { SUPERVISOR: 'their supervisor', HR: 'HR', CEO: 'CEO', REPORTED: 'HR (reported by the recipient)' }
+const COPIED_AS: Record<string, string> = localizedRecord({ SUPERVISOR: 'their supervisor', HR: 'HR', CEO: 'CEO', REPORTED: 'HR (reported by the recipient)' })
 
 // ------------------------------------------------------------------
 // Feedback tab — anonymous feedback to anyone in the organization,
@@ -56,7 +57,7 @@ export function FeedbackTab({ me, directory, refreshKey }: { me: EmployeeDTO; di
       const unread = [...res.received, ...res.sent, ...res.copied].filter((t) => t.unread).map((t) => t.id)
       if (unread.length) api('/api/feedback/read', { method: 'POST', body: JSON.stringify({ ids: unread }) }).catch(() => undefined)
     } catch (err) {
-      toast({ title: 'Could not load feedback', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not load feedback'), description: (err as Error).message, variant: 'destructive' })
     }
   }, [toast])
 
@@ -71,11 +72,10 @@ export function FeedbackTab({ me, directory, refreshKey }: { me: EmployeeDTO; di
       <div>
         <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
           <MessageSquareHeart className="h-5 w-5 text-brand-700" />
-          Feedback
+          {tr('Feedback')}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Give anyone in the organization feedback — appreciation or something to improve. It is anonymous and separate from the
-          appraisal: it is never scored.
+          {tr('Give anyone in the organization feedback — appreciation or something to improve. It is anonymous and separate from the appraisal: it is never scored.')}
         </p>
       </div>
 
@@ -84,45 +84,45 @@ export function FeedbackTab({ me, directory, refreshKey }: { me: EmployeeDTO; di
       <Tabs value={view} onValueChange={setView} className="gap-4">
         <TabsList>
           <TabsTrigger value="received" className="gap-1.5">
-            <Inbox className="h-4 w-4" /> Received ({data.received.length})
+            <Inbox className="h-4 w-4" /> {tr('Received ({received})', { received: data.received.length })}
           </TabsTrigger>
           <TabsTrigger value="sent" className="gap-1.5">
-            <Send className="h-4 w-4" /> Sent ({data.sent.length})
+            <Send className="h-4 w-4" /> {tr('Sent ({sent})', { sent: data.sent.length })}
           </TabsTrigger>
           {data.copied.length > 0 && (
             <TabsTrigger value="copied" className="gap-1.5">
-              <Users className="h-4 w-4" /> Copied to me ({data.copied.length})
+              <Users className="h-4 w-4" /> {tr('Copied to me ({copied})', { copied: data.copied.length })}
             </TabsTrigger>
           )}
         </TabsList>
 
         <TabsContent value="received" className="space-y-3">
           {data.received.length === 0 ? (
-            <EmptyState icon={<Inbox />} title="No feedback yet" description="Feedback colleagues send you appears here, without their names." />
+            <EmptyState icon={<Inbox />} title={tr('No feedback yet')} description={tr('Feedback colleagues send you appears here, without their names.')} />
           ) : (
             data.received.map((t) => (
               <ThreadCard
                 key={t.id}
                 unread={t.unread}
-                title="Feedback from an anonymous colleague"
-                subtitle={`Received ${formatDate(t.createdAt)}`}
+                title={tr('Feedback from an anonymous colleague')}
+                subtitle={tr("Received {x}", { x: formatDate(t.createdAt) })}
                 notice={
                   t.reportedAt ? (
                     <p className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                      <Flag className="h-4 w-4 shrink-0" /> You reported this to HR on {formatDate(t.reportedAt)}. HR can see who sent it.
+                      <Flag className="h-4 w-4 shrink-0" /> {tr('You reported this to HR on {reportedAt}. HR can see who sent it.', { reportedAt: formatDate(t.reportedAt) })}
                     </p>
                   ) : (
                     <ReportButton threadId={t.id} onDone={load} />
                   )
                 }
                 messages={t.messages}
-                labelFor={(m) => (m.author === 'SENDER' ? 'Anonymous colleague' : 'You')}
+                labelFor={(m) => (m.author === 'SENDER' ? tr('Anonymous colleague') : tr('You'))}
                 mine={(m) => m.author === 'RECIPIENT'}
                 reply={{
                   threadId: t.id,
                   supervisorName: me.supervisorId ? me.supervisorName : null,
                   ceo: data.ceo && data.ceo.id !== me.id ? data.ceo : null,
-                  hint: 'Your reply goes to the person who wrote this — you still won’t see who they are.',
+                  hint: tr('Your reply goes to the person who wrote this — you still won’t see who they are.'),
                   onSent: load,
                 }}
               />
@@ -132,7 +132,7 @@ export function FeedbackTab({ me, directory, refreshKey }: { me: EmployeeDTO; di
 
         <TabsContent value="sent" className="space-y-3">
           {data.sent.length === 0 ? (
-            <EmptyState icon={<Send />} title="You haven't sent feedback" description="Feedback you give stays anonymous to the person." />
+            <EmptyState icon={<Send />} title={tr('You haven\'t sent feedback')} description={tr('Feedback you give stays anonymous to the person.')} />
           ) : (
             data.sent.map((t) => {
               const supervisorName = directory.find((e) => e.id === t.recipientSupervisorId)?.fullName ?? null
@@ -140,16 +140,16 @@ export function FeedbackTab({ me, directory, refreshKey }: { me: EmployeeDTO; di
                 <ThreadCard
                   key={t.id}
                   unread={t.unread}
-                  title={`To ${t.recipient.fullName}`}
-                  subtitle={`${t.recipient.position} · sent ${formatDate(t.createdAt)} · they don't see your name`}
+                  title={tr("To {x}", { x: t.recipient.fullName })}
+                  subtitle={tr('{position} · sent {createdAt} · they don\'t see your name', { position: t.recipient.position, createdAt: formatDate(t.createdAt) })}
                   messages={t.messages}
-                  labelFor={(m) => (m.author === 'SENDER' ? 'You (anonymous)' : t.recipient.fullName)}
+                  labelFor={(m) => (m.author === 'SENDER' ? tr('You (anonymous)') : t.recipient.fullName)}
                   mine={(m) => m.author === 'SENDER'}
                   reply={{
                     threadId: t.id,
                     supervisorName: t.recipientSupervisorId && t.recipientSupervisorId !== me.id ? supervisorName : null,
                     ceo: data.ceo && data.ceo.id !== me.id && data.ceo.id !== t.recipient.id ? data.ceo : null,
-                    hint: 'You stay anonymous in your reply.',
+                    hint: tr('You stay anonymous in your reply.'),
                     onSent: load,
                   }}
                 />
@@ -163,28 +163,27 @@ export function FeedbackTab({ me, directory, refreshKey }: { me: EmployeeDTO; di
             <ThreadCard
               key={t.id}
               unread={t.unread}
-              title={`Feedback to ${t.recipient.fullName}`}
-              subtitle={`You were copied as ${t.copiedAs.map((a) => COPIED_AS[a] ?? a).join(' and ')} · only the messages you were copied on are shown`}
+              title={tr('Feedback to {fullName}', { fullName: t.recipient.fullName })}
+              subtitle={tr('You were copied as {map} · only the messages you were copied on are shown', { map: t.copiedAs.map((a) => COPIED_AS[a] ?? a).join(' and ') })}
               notice={
                 t.sender ? (
                   <div className="space-y-1.5">
                   {t.reportedAt && (
                     <p className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">
                       <Flag className="h-4 w-4 shrink-0" />
-                      Reported as inappropriate by {t.recipient.fullName} on {formatDate(t.reportedAt)}
-                      {t.reportNote ? ` — “${t.reportNote}”` : ''}. The whole conversation is shown.
+                      {tr('Reported as inappropriate by {fullName} on {reportedAt}', { fullName: t.recipient.fullName, reportedAt: formatDate(t.reportedAt) })}
+                      {t.reportNote ? ` — “${t.reportNote}”` : ''}{tr('. The whole conversation is shown.')}
                     </p>
                   )}
                   <p className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                     <ShieldAlert className="h-4 w-4 shrink-0" />
-                    Written by <span className="font-semibold">{t.sender.fullName}</span> ({t.sender.position}). Visible to HR only, to
-                    handle misuse — never share it with {t.recipient.fullName}.
+                    {tr('Written by')} <span className="font-semibold">{t.sender.fullName}</span> {tr('({position}). Visible to HR only, to handle misuse — never share it with {fullName}.', { position: t.sender.position, fullName: t.recipient.fullName })}
                   </p>
                   </div>
                 ) : null
               }
               messages={t.messages}
-              labelFor={(m) => (m.author === 'SENDER' ? (t.sender ? `${t.sender.fullName} (anonymous to others)` : 'Anonymous colleague') : t.recipient.fullName)}
+              labelFor={(m) => (m.author === 'SENDER' ? (t.sender ? tr('{fullName} (anonymous to others)', { fullName: t.sender.fullName }) : tr('Anonymous colleague')) : t.recipient.fullName)}
               mine={() => false}
             />
           ))}
@@ -225,13 +224,13 @@ function GiveFeedback({
     setBusy(true)
     try {
       await api('/api/feedback', { method: 'POST', body: JSON.stringify({ recipientId, body, ...copies }) })
-      toast({ title: `Feedback sent to ${recipient?.fullName}`, description: 'They will not see your name.' })
+      toast({ title: tr('Feedback sent to {fullName}', { fullName: recipient?.fullName }), description: tr('They will not see your name.') })
       setBody('')
       setRecipientId('')
       setCopies(NO_COPIES)
       onSent()
     } catch (err) {
-      toast({ title: 'Could not send feedback', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not send feedback'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
@@ -240,21 +239,21 @@ function GiveFeedback({
   return (
     <Card>
       <CardContent className="space-y-4 p-5">
-        <h3 className="font-bold">Give feedback</h3>
+        <h3 className="font-bold">{tr('Give feedback')}</h3>
         <div className="space-y-1.5">
-          <Label>To *</Label>
+          <Label>{tr('To *')}</Label>
           <div className="sm:w-96">
-            <PersonPicker people={people} value={recipientId} onChange={choose} placeholder="Search anyone in the organization…" />
+            <PersonPicker people={people} value={recipientId} onChange={choose} placeholder={tr('Search anyone in the organization…')} />
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="fb-body">Your feedback *</Label>
+          <Label htmlFor="fb-body">{tr('Your feedback *')}</Label>
           <Textarea
             id="fb-body"
             rows={4}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Be specific and respectful: what happened, the impact, and what you'd appreciate or suggest."
+            placeholder={tr('Be specific and respectful: what happened, the impact, and what you\'d appreciate or suggest.')}
           />
         </div>
         {recipient && (
@@ -263,17 +262,16 @@ function GiveFeedback({
             onChange={setCopies}
             supervisorName={supervisorName}
             ceo={ceoOption}
-            whose={`${recipient.fullName.split(' ')[0]}'s supervisor`}
+            whose={tr('{x}\'s supervisor', { x: recipient.fullName.split(' ')[0] })}
           />
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <EyeOff className="h-3.5 w-3.5 shrink-0" />
-            Your name is never shown to the person, their supervisor or the CEO. HR sees who wrote it only when you copy HR, to
-            handle misuse.
+            {tr('Your name is never shown to the person, their supervisor or the CEO. HR sees who wrote it only when you copy HR, to handle misuse.')}
           </p>
           <Button disabled={busy || !recipient || body.trim().length < 10} onClick={send}>
-            <Send className="mr-1.5 h-4 w-4" /> Send anonymously
+            <Send className="me-1.5 h-4 w-4" /> {tr('Send anonymously')}
           </Button>
         </div>
       </CardContent>
@@ -303,11 +301,11 @@ function CopyOptions({
   )
   return (
     <div className="space-y-1.5">
-      <p className="text-xs font-medium">Copy (optional) — leave all unticked to send it only to the person</p>
+      <p className="text-xs font-medium">{tr('Copy (optional) — leave all unticked to send it only to the person')}</p>
       <div className="flex flex-wrap gap-2">
         {supervisorName && box('copySupervisor', `${whose} (${supervisorName})`, id)}
         {box('copyHR', 'HR', id)}
-        {ceo && box('copyCEO', `CEO (${ceo.fullName})`, id)}
+        {ceo && box('copyCEO', tr('CEO ({fullName})', { fullName: ceo.fullName }), id)}
       </div>
     </div>
   )
@@ -349,13 +347,13 @@ function ThreadCard({
     setBusy(true)
     try {
       await api(`/api/feedback/${reply.threadId}`, { method: 'POST', body: JSON.stringify({ body, ...copies }) })
-      toast({ title: 'Reply sent' })
+      toast({ title: tr('Reply sent') })
       setBody('')
       setCopies(NO_COPIES)
       setReplying(false)
       reply.onSent()
     } catch (err) {
-      toast({ title: 'Could not send reply', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not send reply'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
@@ -367,7 +365,7 @@ function ThreadCard({
         <div>
           <p className="flex items-center gap-2 font-semibold">
             {title}
-            {unread && <span className="rounded-full bg-brand-700 px-2 py-0.5 text-[10px] font-bold uppercase text-white">New</span>}
+            {unread && <span className="rounded-full bg-brand-700 px-2 py-0.5 text-[10px] font-bold uppercase text-white">{tr('New')}</span>}
           </p>
           <p className="text-xs text-muted-foreground">{subtitle}</p>
         </div>
@@ -377,12 +375,12 @@ function ThreadCard({
             const own = mine(m)
             const label = labelFor(m)
             const copied = [
-              m.copies.supervisor && `${m.copies.supervisor} (supervisor)`,
+              m.copies.supervisor && tr('{supervisor} (supervisor)', { supervisor: m.copies.supervisor }),
               m.copies.hr && 'HR',
-              m.copies.ceo && `${m.copies.ceo} (CEO)`,
+              m.copies.ceo && tr('{ceo} (CEO)', { ceo: m.copies.ceo }),
             ].filter(Boolean)
             return (
-              <li key={m.id} className={cn('rounded-xl border p-3', own ? 'ml-6 bg-brand-50/60' : 'mr-6 bg-card')}>
+              <li key={m.id} className={cn('rounded-xl border p-3', own ? 'ms-6 bg-brand-50/60' : 'me-6 bg-card')}>
                 <div className="mb-1 flex flex-wrap items-center gap-2">
                   {m.author === 'SENDER' && !label.includes('(anonymous to others)') ? (
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted">
@@ -395,7 +393,7 @@ function ThreadCard({
                   <span className="text-xs text-muted-foreground">{formatDate(m.createdAt)}</span>
                 </div>
                 <p className="whitespace-pre-wrap text-sm">{m.body}</p>
-                {copied.length > 0 && <p className="mt-1.5 text-xs text-muted-foreground">Copied: {copied.join(', ')}</p>}
+                {copied.length > 0 && <p className="mt-1.5 text-xs text-muted-foreground">{tr('Copied: {copied}', { copied: copied.join(', ') })}</p>}
               </li>
             )
           })}
@@ -403,23 +401,23 @@ function ThreadCard({
         {reply &&
           (replying ? (
             <div className="space-y-2 rounded-lg bg-muted/40 p-3">
-              <Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your reply…" />
-              <CopyOptions copies={copies} onChange={setCopies} supervisorName={reply.supervisorName} ceo={reply.ceo} whose="Supervisor" />
+              <Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder={tr('Write your reply…')} />
+              <CopyOptions copies={copies} onChange={setCopies} supervisorName={reply.supervisorName} ceo={reply.ceo} whose={tr('Supervisor')} />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">{reply.hint}</p>
                 <div className="flex gap-2">
                   <Button size="sm" variant="ghost" onClick={() => setReplying(false)} disabled={busy}>
-                    Cancel
+                    {tr('Cancel')}
                   </Button>
                   <Button size="sm" onClick={send} disabled={busy || body.trim().length < 10}>
-                    <Send className="mr-1.5 h-3.5 w-3.5" /> Send reply
+                    <Send className="me-1.5 h-3.5 w-3.5" /> {tr('Send reply')}
                   </Button>
                 </div>
               </div>
             </div>
           ) : (
             <Button size="sm" variant="outline" onClick={() => setReplying(true)}>
-              <Reply className="mr-1.5 h-3.5 w-3.5" /> Reply
+              <Reply className="me-1.5 h-3.5 w-3.5" /> {tr('Reply')}
             </Button>
           ))}
       </CardContent>
@@ -439,11 +437,11 @@ function ReportButton({ threadId, onDone }: { threadId: string; onDone: () => vo
     setBusy(true)
     try {
       await api(`/api/feedback/${threadId}/report`, { method: 'POST', body: JSON.stringify({ note }) })
-      toast({ title: 'Reported to HR', description: 'HR will review it. The sender is not told.' })
+      toast({ title: tr('Reported to HR'), description: tr('HR will review it. The sender is not told.') })
       setOpen(false)
       onDone()
     } catch (err) {
-      toast({ title: 'Could not report', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not report'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
@@ -453,22 +451,22 @@ function ReportButton({ threadId, onDone }: { threadId: string; onDone: () => vo
     return (
       <div className="flex justify-end">
         <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={() => setOpen(true)}>
-          <Flag className="mr-1 h-3.5 w-3.5" /> Report to HR
+          <Flag className="me-1 h-3.5 w-3.5" /> {tr('Report to HR')}
         </Button>
       </div>
     )
   return (
     <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
       <p className="text-xs text-amber-900">
-        Report this feedback if it is abusive, discriminatory or otherwise inappropriate. HR will see the conversation and who sent it.
+        {tr('Report this feedback if it is abusive, discriminatory or otherwise inappropriate. HR will see the conversation and who sent it.')}
       </p>
-      <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What is the problem? (optional)" />
+      <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('What is the problem? (optional)')} />
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
-          Cancel
+          {tr('Cancel')}
         </Button>
         <Button size="sm" onClick={report} disabled={busy}>
-          <Flag className="mr-1.5 h-3.5 w-3.5" /> Report
+          <Flag className="me-1.5 h-3.5 w-3.5" /> {tr('Report')}
         </Button>
       </div>
     </div>

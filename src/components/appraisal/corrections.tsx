@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
 import { EmptyState, GoalPlanBadge, Initials, RelationshipBadge, StatusBadge } from './shared'
+import { tr, trPeriod } from '@/lib/i18n'
 
 type Review = { id: string; relationship: string; status: string; reviewerName: string }
 type AppraisalRow = {
@@ -64,7 +65,7 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
         setData(res)
         setPeriod(res.period)
       } catch (err) {
-        toast({ title: 'Could not load', description: (err as Error).message, variant: 'destructive' })
+        toast({ title: tr('Could not load'), description: (err as Error).message, variant: 'destructive' })
       }
     },
     [toast]
@@ -85,13 +86,13 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
         method: 'POST',
         body: JSON.stringify({ target: pending.target, action: pending.action, id: pending.id, reviewId: pending.reviewId, reason }),
       })
-      toast({ title: 'Done', description: 'The people affected were notified, and it was recorded in the audit log.' })
+      toast({ title: tr('Done'), description: tr('The people affected were notified, and it was recorded in the audit log.') })
       setPending(null)
       setReason('')
       await load(period)
       onChanged()
     } catch (err) {
-      toast({ title: 'Could not complete', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not complete'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
@@ -104,38 +105,37 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
       <div>
         <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
           <Wrench className="h-5 w-5 text-brand-700" />
-          Corrections
+          {tr('Corrections')}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Fix mistakes: send an appraisal back to the employee, reopen a review, restart the sign-off, or delete it so the employee starts
-          over. Every action needs a reason, notifies the people affected and is kept in the audit log.
+          {tr('Fix mistakes: send an appraisal back to the employee, reopen a review, restart the sign-off, or delete it so the employee starts over. Every action needs a reason, notifies the people affected and is kept in the audit log.')}
         </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
         <Select value={period} onValueChange={(v) => load(v)}>
-          <SelectTrigger className="w-full sm:w-80" aria-label="Period">
-            <SelectValue placeholder="Period" />
+          <SelectTrigger className="w-full sm:w-80" aria-label={tr('Period')}>
+            <SelectValue placeholder={tr('Period')} />
           </SelectTrigger>
           <SelectContent>
             {data.periods.map((p) => (
               <SelectItem key={p.label} value={p.label}>
-                {p.label}
+                {trPeriod(p.label)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <div className="relative w-full sm:w-64">
           <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="ps-9" placeholder="Search by name…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input className="ps-9" placeholder={tr('Search by name…')} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </div>
 
       <Card>
         <CardContent className="space-y-3 p-5">
-          <h3 className="font-semibold">Appraisals</h3>
+          <h3 className="font-semibold">{tr('Appraisals')}</h3>
           {appraisals.length === 0 ? (
-            <EmptyState icon={<Wrench />} title="No appraisals" description="Nobody has started an appraisal in this period yet." />
+            <EmptyState icon={<Wrench />} title={tr('No appraisals')} description={tr('Nobody has started an appraisal in this period yet.')} />
           ) : (
             <ul className="divide-y rounded-lg border">
               {appraisals.map((a) => (
@@ -146,13 +146,13 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
                       <p className="text-sm font-medium">{a.employee.fullName}</p>
                       <p className="text-xs text-muted-foreground">
                         {a.employee.position} · {a.employee.department}
-                        {a.submittedAt ? ` · submitted ${formatDate(a.submittedAt)}` : ''}
-                        {a.raiseDecided ? ' · raise decided' : ''}
+                        {a.submittedAt ? tr(' · submitted {submittedAt}', { submittedAt: formatDate(a.submittedAt) }) : ''}
+                        {a.raiseDecided ? tr(' · raise decided') : ''}
                       </p>
                     </div>
                     <StatusBadge status={a.status} />
                     {a.isMine ? (
-                      <span className="text-xs text-muted-foreground">Your own — another HR member or the admin can correct it</span>
+                      <span className="text-xs text-muted-foreground">{tr('Your own — another HR member or the admin can correct it')}</span>
                     ) : (
                       <div className="flex flex-wrap gap-1.5">
                         {a.status !== 'DRAFT' && (
@@ -164,13 +164,13 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
                                 target: 'appraisal',
                                 action: 'return-to-employee',
                                 id: a.id,
-                                title: `Send ${a.employee.fullName}'s self-assessment back?`,
+                                title: tr('Send {fullName}\'s self-assessment back?', { fullName: a.employee.fullName }),
                                 description:
-                                  'It returns to draft so the employee can correct and resubmit it. Their answers are kept. All reviews (including completed ones), the result, sign-off and raise decision are cleared.',
+                                  tr('It returns to draft so the employee can correct and resubmit it. Their answers are kept. All reviews (including completed ones), the result, sign-off and raise decision are cleared.'),
                               })
                             }
                           >
-                            <Undo2 className="mr-1 h-3.5 w-3.5" /> Send back to employee
+                            <Undo2 className="me-1 h-3.5 w-3.5" /> {tr('Send back to employee')}
                           </Button>
                         )}
                         {a.signoffStarted && (
@@ -182,12 +182,12 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
                                 target: 'appraisal',
                                 action: 'reset-signoff',
                                 id: a.id,
-                                title: `Restart ${a.employee.fullName}'s discussion and sign-off?`,
-                                description: 'The discussion notes, development plan, acknowledgement and next-level sign-off are cleared. Scores stay.',
+                                title: tr('Restart {fullName}\'s discussion and sign-off?', { fullName: a.employee.fullName }),
+                                description: tr('The discussion notes, development plan, acknowledgement and next-level sign-off are cleared. Scores stay.'),
                               })
                             }
                           >
-                            <Eraser className="mr-1 h-3.5 w-3.5" /> Restart sign-off
+                            <Eraser className="me-1 h-3.5 w-3.5" /> {tr('Restart sign-off')}
                           </Button>
                         )}
                         <Button
@@ -200,12 +200,12 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
                               action: 'delete',
                               id: a.id,
                               danger: true,
-                              title: `Delete ${a.employee.fullName}'s appraisal?`,
-                              description: 'The appraisal and all its reviews are permanently removed. The employee can start again from scratch.',
+                              title: tr('Delete {fullName}\'s appraisal?', { fullName: a.employee.fullName }),
+                              description: tr('The appraisal and all its reviews are permanently removed. The employee can start again from scratch.'),
                             })
                           }
                         >
-                          <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
+                          <Trash2 className="me-1 h-3.5 w-3.5" /> {tr('Delete')}
                         </Button>
                       </div>
                     )}
@@ -215,7 +215,7 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
                       {a.reviews.map((r) => (
                         <span key={r.id} className="flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs">
                           <RelationshipBadge relationship={r.relationship} />
-                          {r.reviewerName} · {r.status.toLowerCase()}
+                          {r.reviewerName} · {r.status === 'COMPLETED' ? tr('Completed') : r.status === 'SKIPPED' ? tr('Skipped') : tr('Pending')}
                           {r.status === 'COMPLETED' && !a.isMine && (
                             <button
                               type="button"
@@ -226,12 +226,12 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
                                   action: 'reopen-review',
                                   id: a.id,
                                   reviewId: r.id,
-                                  title: `Reopen ${r.reviewerName}'s ${ROLE(r.relationship)} review?`,
-                                  description: `${r.reviewerName} can correct and resubmit it (their previous answers are kept as a starting point). The result, sign-off and raise decision are cleared until it is resubmitted.`,
+                                  title: tr('Reopen {reviewerName}\'s {ROLE} review?', { reviewerName: r.reviewerName, ROLE: ROLE(r.relationship) }),
+                                  description: tr('{reviewerName} can correct and resubmit it (their previous answers are kept as a starting point). The result, sign-off and raise decision are cleared until it is resubmitted.', { reviewerName: r.reviewerName }),
                                 })
                               }
                             >
-                              <RotateCcw className="h-3 w-3" /> Reopen
+                              <RotateCcw className="h-3 w-3" /> {tr('Reopen')}
                             </button>
                           )}
                         </span>
@@ -247,9 +247,9 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
 
       <Card>
         <CardContent className="space-y-3 p-5">
-          <h3 className="font-semibold">Goal plans</h3>
+          <h3 className="font-semibold">{tr('Goal plans')}</h3>
           {plans.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No goal plans in this period.</p>
+            <p className="text-sm text-muted-foreground">{tr('No goal plans in this period.')}</p>
           ) : (
             <ul className="divide-y rounded-lg border">
               {plans.map((p) => (
@@ -258,8 +258,8 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{p.employee.fullName}</p>
                     <p className="text-xs text-muted-foreground">
-                      {p.employee.position} · {p.goals} goal{p.goals === 1 ? '' : 's'}
-                      {p.appraisalSubmitted ? ' · appraisal already submitted (send it back first to change goals)' : ''}
+                      {p.goals === 1 ? tr('{position} · 1 goal', { position: p.employee.position }) : tr('{position} · {goals} goals', { position: p.employee.position, goals: p.goals })}
+                      {p.appraisalSubmitted ? tr(' · appraisal already submitted (send it back first to change goals)') : ''}
                     </p>
                   </div>
                   <GoalPlanBadge status={p.status} />
@@ -274,12 +274,12 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
                               target: 'goal-plan',
                               action: 'reopen',
                               id: p.id,
-                              title: `Reopen ${p.employee.fullName}'s goal plan?`,
-                              description: 'It returns to draft so the goals can be corrected and submitted for approval again.',
+                              title: tr('Reopen {fullName}\'s goal plan?', { fullName: p.employee.fullName }),
+                              description: tr('It returns to draft so the goals can be corrected and submitted for approval again.'),
                             })
                           }
                         >
-                          <Undo2 className="mr-1 h-3.5 w-3.5" /> Reopen
+                          <Undo2 className="me-1 h-3.5 w-3.5" /> {tr('Reopen')}
                         </Button>
                       )}
                       <Button
@@ -292,12 +292,12 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
                             action: 'delete',
                             id: p.id,
                             danger: true,
-                            title: `Delete ${p.employee.fullName}'s goal plan?`,
-                            description: 'The plan and its check-ins are permanently removed. The employee plans their goals again.',
+                            title: tr('Delete {fullName}\'s goal plan?', { fullName: p.employee.fullName }),
+                            description: tr('The plan and its check-ins are permanently removed. The employee plans their goals again.'),
                           })
                         }
                       >
-                        <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete
+                        <Trash2 className="me-1 h-3.5 w-3.5" /> {tr('Delete')}
                       </Button>
                     </div>
                   )}
@@ -317,22 +317,22 @@ export function Corrections({ refreshKey, onChanged }: { refreshKey: number; onC
                 <DialogDescription>{pending.description}</DialogDescription>
               </DialogHeader>
               <div className="space-y-1.5">
-                <Label htmlFor="corr-reason">Reason *</Label>
+                <Label htmlFor="corr-reason">{tr('Reason *')}</Label>
                 <Textarea
                   id="corr-reason"
                   rows={3}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="e.g. Wrong supervisor selected; employee rated the wrong section"
+                  placeholder={tr('e.g. Wrong supervisor selected; employee rated the wrong section')}
                 />
-                <p className="text-xs text-muted-foreground">The employee sees this reason in their notification.</p>
+                <p className="text-xs text-muted-foreground">{tr('The employee sees this reason in their notification.')}</p>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setPending(null)} disabled={busy}>
-                  Cancel
+                  {tr('Cancel')}
                 </Button>
                 <Button variant={pending.danger ? 'destructive' : 'default'} onClick={run} disabled={busy || reason.trim().length < 5}>
-                  Confirm
+                  {tr('Confirm')}
                 </Button>
               </DialogFooter>
             </>

@@ -19,6 +19,7 @@ import { CyclesPanel } from './cycles-panel'
 import { ScoringSettings } from './scoring-settings'
 import type { EmployeeDTO } from './shared'
 import { PersonPicker } from './person-picker'
+import { tr } from '@/lib/i18n'
 
 // ============================================================
 // Admin settings — system information and demo-data management.
@@ -39,12 +40,12 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
     setResetting(true)
     try {
       await api('/api/admin/reset', { method: 'POST' })
-      toast({ title: 'Demo data reset', description: 'The demo organization was reseeded. Reload the page to sign in again.' })
+      toast({ title: tr('Demo data reset'), description: tr('The demo organization was reseeded. Reload the page to sign in again.') })
       setConfirmOpen(false)
       onChanged?.()
       setTimeout(() => window.location.reload(), 900)
     } catch (err) {
-      toast({ title: 'Reset failed', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Reset failed'), description: (err as Error).message, variant: 'destructive' })
       setConfirmOpen(false)
     } finally {
       setResetting(false)
@@ -56,11 +57,10 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
       <div>
         <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
           <Info className="h-5 w-5 text-brand-700" />
-          System Settings
+          {tr('System Settings')}
         </h2>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Administrator area: platform information and demo-data management. Appraisal results are confidential — only HR sees the HR
-          dashboard and the final appraisal forms.
+          {tr('Administrator area: platform information and demo-data management. Appraisal results are confidential — only HR sees the HR dashboard and the final appraisal forms.')}
         </p>
       </div>
 
@@ -78,19 +78,16 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
 
       <Card>
         <CardContent className="space-y-2 p-5 text-sm">
-          <h3 className="font-semibold">Roles</h3>
+          <h3 className="font-semibold">{tr('Roles')}</h3>
           <div className="grid gap-1.5 text-muted-foreground">
             <p>
-              <span className="font-medium text-foreground">Employee</span> — own appraisal, goals, reviews to complete, feedback and development.
+              <span className="font-medium text-foreground">{tr('Employee')}</span> {tr('— own appraisal, goals, reviews to complete, feedback and development.')}
             </p>
             <p>
-              <span className="font-medium text-foreground">HR</span> — everything an employee has, plus the HR dashboard, raise decisions,
-              goal-plan follow-up, reports, corrections, development programs and the directory. Give someone HR access with the “HR staff
-              member” switch in the Employee Directory.
+              <span className="font-medium text-foreground">{tr('HR')}</span> {tr('— everything an employee has, plus the HR dashboard, raise decisions, goal-plan follow-up, reports, corrections, development programs and the directory. Give someone HR access with the “HR staff member” switch in the Employee Directory.')}
             </p>
             <p>
-              <span className="font-medium text-foreground">Administrator</span> — directory, settings, corrections, development programs and
-              the audit log. Cannot see appraisal answers, scores or salaries.
+              <span className="font-medium text-foreground">{tr('Administrator')}</span> {tr('— directory, settings, corrections, development programs and the audit log. Cannot see appraisal answers, scores or salaries.')}
             </p>
           </div>
         </CardContent>
@@ -99,15 +96,14 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
       {demoMode && (
       <Card>
         <CardContent className="space-y-3 p-5 text-sm">
-          <h3 className="font-semibold">Default accounts</h3>
+          <h3 className="font-semibold">{tr('Default accounts')}</h3>
           <div className="grid gap-2 text-muted-foreground">
             <p>
-              Administrator: <span className="font-mono text-foreground">admin@inara-demo.org</span> /{' '}
-              <span className="font-mono text-foreground">admin2024</span>
+              {tr('Administrator:')} <span className="font-mono text-foreground">{tr('admin@inara-demo.org')}</span> /{' '}
+              <span className="font-mono text-foreground">{tr('admin2024')}</span>
             </p>
             <p>
-              Employees: work email + default password <span className="font-mono text-foreground">inara2024</span> (until the employee or
-              an admin changes it). Use the key icon in the directory to reset a password back to the default.
+              {tr('Employees: work email + default password')} <span className="font-mono text-foreground">{tr('inara2024')}</span> {tr('(until the employee or an admin changes it). Use the key icon in the directory to reset a password back to the default.')}
             </p>
           </div>
         </CardContent>
@@ -118,14 +114,14 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
       <Card className="border-red-200">
         <CardContent className="space-y-3 p-5">
           <h3 className="flex items-center gap-2 font-semibold text-red-700">
-            <ShieldAlert className="h-4 w-4" /> Danger zone
+            <ShieldAlert className="h-4 w-4" /> {tr('Danger zone')}
           </h3>
           <p className="text-sm text-muted-foreground">
-            <Database className="mr-1 inline h-3.5 w-3.5" />
-            Reset the demo organization: all employees, accounts, appraisals and reviews are deleted and the demo data is reseeded.
+            <Database className="me-1 inline h-3.5 w-3.5" />
+            {tr('Reset the demo organization: all employees, accounts, appraisals and reviews are deleted and the demo data is reseeded.')}
           </p>
           <Button variant="destructive" onClick={() => setConfirmOpen(true)}>
-            <RotateCcw className="mr-1.5 h-4 w-4" /> Reset demo data
+            <RotateCcw className="me-1.5 h-4 w-4" /> {tr('Reset demo data')}
           </Button>
         </CardContent>
       </Card>
@@ -134,18 +130,18 @@ export function AdminSettings({ onChanged }: { onChanged?: () => void }) {
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Reset all demo data?</DialogTitle>
+            <DialogTitle>{tr('Reset all demo data?')}</DialogTitle>
             <DialogDescription>
-              Every profile, appraisal and review will be permanently deleted and reseeded. You will be signed out.
+              {tr('Every profile, appraisal and review will be permanently deleted and reseeded. You will be signed out.')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button variant="destructive" onClick={resetAll} disabled={resetting}>
-              {resetting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RotateCcw className="mr-1.5 h-4 w-4" />}
-              Reset everything
+              {resetting ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <RotateCcw className="me-1.5 h-4 w-4" />}
+              {tr('Reset everything')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -168,7 +164,7 @@ function CeoPicker() {
         setEmployees(e.employees)
         setCeoId(s.ceo?.id ?? '')
       })
-      .catch((err) => toast({ title: 'Could not load settings', description: (err as Error).message, variant: 'destructive' }))
+      .catch((err) => toast({ title: tr('Could not load settings'), description: (err as Error).message, variant: 'destructive' }))
   }, [toast])
 
   async function save(id: string) {
@@ -179,9 +175,9 @@ function CeoPicker() {
         method: 'PUT',
         body: JSON.stringify({ ceoEmployeeId: id }),
       })
-      toast({ title: `CEO set to ${res.ceo?.fullName ?? '—'}` })
+      toast({ title: tr('CEO set to {x}', { x: res.ceo?.fullName ?? '—' }) })
     } catch (err) {
-      toast({ title: 'Could not save', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not save'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setSaving(false)
     }
@@ -193,12 +189,12 @@ function CeoPicker() {
         <div>
           <h3 className="flex items-center gap-2 font-semibold">
             <Crown className="h-4 w-4 text-brand-700" />
-            CEO
+            {tr('CEO')}
           </h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">Employees can copy this person on anonymous feedback.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{tr('Employees can copy this person on anonymous feedback.')}</p>
         </div>
         <div className="w-full sm:w-80">
-          <PersonPicker people={employees} value={ceoId} onChange={save} disabled={saving || employees.length === 0} placeholder="Choose the CEO" />
+          <PersonPicker people={employees} value={ceoId} onChange={save} disabled={saving || employees.length === 0} placeholder={tr('Choose the CEO')} />
         </div>
       </CardContent>
     </Card>
@@ -215,9 +211,9 @@ function EligibilitySetting() {
   async function save() {
     try {
       const res = await api<{ minTenureDays: number }>('/api/settings', { method: 'PUT', body: JSON.stringify({ minTenureDays: Number(days) }) })
-      toast({ title: `New hires need ${res.minTenureDays} days in a period to be appraised` })
+      toast({ title: tr('New hires need {minTenureDays} days in a period to be appraised', { minTenureDays: res.minTenureDays }) })
     } catch (err) {
-      toast({ title: 'Could not save', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not save'), description: (err as Error).message, variant: 'destructive' })
     }
   }
   return (
@@ -225,16 +221,16 @@ function EligibilitySetting() {
       <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5 text-sm">
         <div>
           <h3 className="flex items-center gap-2 font-semibold">
-            <CalendarCheck className="h-4 w-4 text-brand-700" /> Appraisal eligibility
+            <CalendarCheck className="h-4 w-4 text-brand-700" /> {tr('Appraisal eligibility')}
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Staff hired fewer than this many days before a period ends start with the next period. People who left are never appraised.
+            {tr('Staff hired fewer than this many days before a period ends start with the next period. People who left are never appraised.')}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Input type="number" min={0} max={180} className="w-24" value={days} onChange={(e) => setDays(e.target.value)} aria-label="Days" />
-          <span className="text-muted-foreground">days</span>
-          <Button size="sm" onClick={save}>Save</Button>
+          <Input type="number" min={0} max={180} className="w-24" value={days} onChange={(e) => setDays(e.target.value)} aria-label={tr('Days')} />
+          <span className="text-muted-foreground">{tr('days')}</span>
+          <Button size="sm" onClick={save}>{tr('Save')}</Button>
         </div>
       </CardContent>
     </Card>
@@ -257,10 +253,10 @@ function BackupsPanel() {
     setBusy(true)
     try {
       const res = await api<{ file: string }>('/api/admin/backups', { method: 'POST' })
-      toast({ title: 'Backup created', description: res.file })
+      toast({ title: tr('Backup created'), description: res.file })
       load()
     } catch (err) {
-      toast({ title: 'Backup failed', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Backup failed'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
@@ -269,7 +265,7 @@ function BackupsPanel() {
     const res = await fetch(file ? `/api/admin/backups/${file}` : '/api/admin/backups/download', {
       cache: 'no-store',
     })
-    if (!res.ok) return toast({ title: 'Download failed', variant: 'destructive' })
+    if (!res.ok) return toast({ title: tr('Download failed'), variant: 'destructive' })
     const url = URL.createObjectURL(await res.blob())
     const a = document.createElement('a')
     a.href = url
@@ -284,32 +280,32 @@ function BackupsPanel() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 font-semibold">
-              <HardDrive className="h-4 w-4 text-brand-700" /> Backups
+              <HardDrive className="h-4 w-4 text-brand-700" /> {tr('Backups')}
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {'Supabase Pro takes daily database backups and keeps seven days; confirm restore points in Supabase → Database → Backups. This app’s downloadable archive is manual. Save copies outside Supabase when you need portable backups. '}
-              To restore, run <code>npx tsx scripts/restore-backup.ts &lt;file&gt; --yes</code> (this replaces all current data).
+              {tr('Supabase Pro takes daily database backups and keeps seven days; confirm restore points in Supabase → Database → Backups. This app’s downloadable archive is manual. Save copies outside Supabase when you need portable backups. ')}
+              {tr('To restore, run')} <code>{tr('npx tsx scripts/restore-backup.ts <file> --yes')}</code> {tr('(this replaces all current data).')}
             </p>
           </div>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => download(null)}>
-              <Download className="mr-1.5 h-4 w-4" /> Download backup now
+              <Download className="me-1.5 h-4 w-4" /> {tr('Download backup now')}
             </Button>
             {data?.persistent && (
               <Button size="sm" onClick={backupNow} disabled={busy}>
-                {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <HardDrive className="mr-1.5 h-4 w-4" />} Back up now
+                {busy ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <HardDrive className="me-1.5 h-4 w-4" />} {tr('Back up now')}
               </Button>
             )}
           </div>
         </div>
-        {data?.persistent && data.backups.length === 0 && <p className="text-muted-foreground">No backups yet.</p>}
+        {data?.persistent && data.backups.length === 0 && <p className="text-muted-foreground">{tr('No backups yet.')}</p>}
         {data && data.backups.length > 0 && (
           <ul className="divide-y rounded-lg border">
             {data.backups.map((b) => (
               <li key={b.file} className="flex items-center justify-between gap-3 px-3 py-2">
                 <span className="font-mono text-xs">{b.file}</span>
-                <span className="text-xs text-muted-foreground">{(b.size / 1024).toFixed(0)} KB</span>
-                <Button size="sm" variant="ghost" onClick={() => download(b.file)} aria-label={`Download ${b.file}`}>
+                <span className="text-xs text-muted-foreground">{tr('{x} KB', { x: (b.size / 1024).toFixed(0) })}</span>
+                <Button size="sm" variant="ghost" onClick={() => download(b.file)} aria-label={tr("Download {x}", { x: b.file })}>
                   <Download className="h-3.5 w-3.5" />
                 </Button>
               </li>
@@ -336,12 +332,12 @@ function OutboxPanel() {
       <CardContent className="space-y-3 p-5 text-sm">
         <div>
           <h3 className="flex items-center gap-2 font-semibold">
-            <Mail className="h-4 w-4 text-brand-700" /> Email
+            <Mail className="h-4 w-4 text-brand-700" /> {tr('Email')}
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {data.smtpConfigured
-              ? 'Email is configured — notifications and password-reset links are sent.'
-              : 'Email is not configured, so nothing is sent — in-app notifications still work. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM in .env to send emails.'}
+              ? tr('Email is configured — notifications and password-reset links are sent.')
+              : tr('Email is not configured, so nothing is sent — in-app notifications still work. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM in .env to send emails.')}
           </p>
         </div>
         {data.emails.length > 0 && (
@@ -352,7 +348,7 @@ function OutboxPanel() {
                   <span className="min-w-0 truncate">
                     <span className="font-medium">{e.subject}</span> <span className="text-xs text-muted-foreground">→ {e.to}</span>
                   </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{e.status === 'SKIPPED' ? 'not sent' : e.status.toLowerCase()}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{e.status === 'SKIPPED' ? tr('not sent') : e.status.toLowerCase()}</span>
                 </button>
                 {open === e.id && <pre className="mt-2 whitespace-pre-wrap rounded bg-muted/50 p-2 text-xs">{e.body}</pre>}
               </li>

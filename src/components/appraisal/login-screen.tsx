@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
 import { api } from '@/lib/client'
 import { ActivationFlow, type LoginSession } from './activation'
+import { tr, localizedList } from '@/lib/i18n'
 
 // ============================================================
 // Sign-in screen — how everyone gets in:
@@ -25,7 +26,7 @@ import { ActivationFlow, type LoginSession } from './activation'
 
 // Each row renders the same three stacked lines (name / credentials / what
 // you can explore) so every column lines up across rows — nothing truncates.
-const DEMO_ACCOUNTS = [
+const DEMO_ACCOUNTS = localizedList([
   {
     label: 'Employee — Maya Tannous',
     email: 'maya.tannous@inara-demo.org',
@@ -47,14 +48,14 @@ const DEMO_ACCOUNTS = [
     note: 'Employee directory & settings',
     icon: Settings2,
   },
-]
+], ['label', 'note'])
 
-const HOW_IT_WORKS = [
+const HOW_IT_WORKS = localizedList([
   { icon: <Users className="h-4 w-4" />, text: 'HR adds or imports employees into the directory' },
   { icon: <UserRoundPlus className="h-4 w-4" />, text: 'You sign in — first time, just search your name and continue' },
   { icon: <ClipboardList className="h-4 w-4" />, text: 'Complete the 360° form — routed to supervisor, colleague & report' },
   { icon: <ShieldCheck className="h-4 w-4" />, text: 'HR reviews every final appraisal with a salary-raise proposal' },
-]
+], ['text'])
 
 export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession) => void }) {
   const { toast } = useToast()
@@ -78,7 +79,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
   async function signIn(nextEmail = email, nextPassword = password) {
     setError(null)
     if (!nextEmail.trim() || !nextPassword) {
-      setError('Please enter your work email and password.')
+      setError(tr('Please enter your work email and password.'))
       return
     }
     setSubmitting(true)
@@ -121,11 +122,11 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
   async function setNewPassword() {
     setError(null)
     if (newPw.length < 12) {
-      setError('Use at least 12 characters.')
+      setError(tr('Use at least 12 characters.'))
       return
     }
     if (newPw !== newPw2) {
-      setError('The two passwords do not match.')
+      setError(tr('The two passwords do not match.'))
       return
     }
     setSubmitting(true)
@@ -148,7 +149,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
     setPassword(account.password)
     setError(null)
     signIn(account.email, account.password)
-    toast({ title: 'Signing in…', description: account.label })
+    toast({ title: tr('Signing in…'), description: account.label })
   }
 
   return (
@@ -159,16 +160,16 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
         onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
         className="absolute end-4 top-4 z-10 flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-white hover:bg-white/20"
       >
-        <Languages className="h-4 w-4" /> {locale === 'ar' ? 'English' : 'العربية'}
+        <Languages className="h-4 w-4" /> {locale === 'ar' ? tr('English') : 'العربية'}
       </button>
       {/* Brand panel */}
       <div className="flex flex-1 flex-col justify-center px-6 py-10 text-slate-100 sm:px-10 lg:px-16">
         <div className="mx-auto w-full max-w-lg">
           <div className="mb-6 flex items-center gap-4">
             <img src="/inara-logo-white.png" alt="INARA" className="h-24 w-auto" />
-            <div className="border-l border-white/20 pl-4">
-              <p className="text-xl font-bold tracking-tight text-white">360° Appraisal</p>
-              <p className="text-sm text-brand-200">Performance Appraisal &amp; Employee Development</p>
+            <div className="border-s border-white/20 ps-4">
+              <p className="text-xl font-bold tracking-tight text-white">{tr('360° Appraisal')}</p>
+              <p className="text-sm text-brand-200">{tr('Performance Appraisal & Employee Development')}</p>
             </div>
           </div>
           <h1 className="text-2xl font-bold leading-snug text-white sm:text-3xl">{t('headline')}</h1>
@@ -209,7 +210,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
                   <Button variant="ghost" className="w-full" onClick={() => { setMode('signin'); setInfo(null); setError(null) }}>
                     {t('back')}
                   </Button>
-                  <p className="text-center text-xs text-muted-foreground">No email? HR can also reset your password from the directory.</p>
+                  <p className="text-center text-xs text-muted-foreground">{tr('No email? HR can also reset your password from the directory.')}</p>
                 </div>
               ) : mode === 'reset' ? (
                 <div className="space-y-4">
@@ -256,7 +257,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Your work email"
+                        placeholder={tr('Your work email')}
                         autoComplete="email"
                         required
                       />
@@ -273,7 +274,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
                         type="password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Your password"
+                        placeholder={tr('Your password')}
                         autoComplete="current-password"
                         required
                       />
@@ -285,12 +286,11 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
                       </p>
                     )}
                     <Button type="submit" className="w-full" disabled={submitting}>
-                      {submitting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <KeyRound className="mr-1.5 h-4 w-4" />}
+                      {submitting ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <KeyRound className="me-1.5 h-4 w-4" />}
                       {submitting ? '…' : t('signIn')}
                     </Button>
                     <p className="text-center text-xs text-muted-foreground">
-                      New employee? Use the <span className="font-medium text-brand-700">First time</span> tab — search your name in the
-                      directory and set your password.
+                      {tr('New employee? Use the')} <span className="font-medium text-brand-700">{tr('First time')}</span> {tr('tab — search your name in the directory and set your password.')}
                     </p>
                   </form>
                 </TabsContent>
@@ -307,7 +307,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
           <Card className="border-white/15 bg-white/10 text-slate-100 backdrop-blur">
             <CardContent className="p-5">
               <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-200">
-                <ShieldCheck className="h-4 w-4" /> Demo accounts — one click to explore
+                <ShieldCheck className="h-4 w-4" /> {tr('Demo accounts — one click to explore')}
               </p>
               <div className="grid gap-2">
                 {DEMO_ACCOUNTS.map((a) => {
@@ -317,8 +317,8 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
                       key={a.email}
                       type="button"
                       onClick={() => quickFill(a)}
-                      aria-label={`Sign in as ${a.label}`}
-                      className="group flex w-full items-center gap-3 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-left transition-colors hover:border-brand-400 hover:bg-brand-500/10"
+                      aria-label={tr('Sign in as {label}', { label: a.label })}
+                      className="group flex w-full items-center gap-3 rounded-lg border border-white/15 bg-white/5 px-3 py-2.5 text-start transition-colors hover:border-brand-400 hover:bg-brand-500/10"
                     >
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-500/15 text-brand-300">
                         <Icon className="h-5 w-5" aria-hidden />
@@ -331,18 +331,17 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (session: LoginSession
                         <span className="block truncate text-xs leading-5 text-brand-200/80">{a.note}</span>
                       </span>
                       <span className="flex shrink-0 flex-col items-center gap-1 text-brand-300">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-brand-400/40 bg-brand-500/15 transition-transform group-hover:translate-x-0.5">
-                          <ArrowRight className="h-4 w-4" aria-hidden />
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-brand-400/40 bg-brand-500/15 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5">
+                          <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
                         </span>
-                        <span className="text-[10px] font-semibold leading-none">Sign in</span>
+                        <span className="text-[10px] font-semibold leading-none">{tr('Sign in')}</span>
                       </span>
                     </button>
                   )
                 })}
               </div>
               <p className="mt-3 text-xs text-slate-300">
-                Every employee signs in with their work email. Default demo password: <span className="font-mono">inara2024</span> — change
-                it any time from the user menu.
+                {tr('Every employee signs in with their work email. Default demo password:')} <span className="font-mono">{tr('inara2024')}</span> {tr('— change it any time from the user menu.')}
               </p>
             </CardContent>
           </Card>

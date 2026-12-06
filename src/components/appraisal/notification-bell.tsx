@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, formatDate } from '@/lib/client'
 import { cn } from '@/lib/utils'
+import { trMessage } from '@/lib/i18n'
 
 type Note = { id: string; kind: string; title: string; body: string; tab: string | null; read: boolean; createdAt: string }
 
@@ -89,8 +90,8 @@ export function NotificationBell({ onNavigate, refreshKey }: { onNavigate: (tab:
                   >
                     <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : (KIND_DOT[n.kind] ?? 'bg-brand-500'))} />
                     <span className="min-w-0">
-                      <span className={cn('block text-sm', !n.read && 'font-semibold')}>{n.title}</span>
-                      <span className="block text-xs text-muted-foreground">{n.body}</span>
+                      <span className={cn('block text-sm', !n.read && 'font-semibold')}>{trMessage(n.title)}</span>
+                      <span className="block text-xs text-muted-foreground">{trMessage(n.body)}</span>
                       <span className="mt-0.5 block text-[11px] text-muted-foreground">{formatDate(n.createdAt)}</span>
                     </span>
                   </button>

@@ -59,6 +59,7 @@ import { AuditLog } from '@/components/appraisal/audit-log'
 import { Corrections } from '@/components/appraisal/corrections'
 import { DevelopmentManage, MyDevelopment } from '@/components/appraisal/development'
 import { useLocale } from '@/components/i18n-provider'
+import { tr, localizedMap } from '@/lib/i18n'
 
 // ============================================================
 // Roles
@@ -73,11 +74,11 @@ import { useLocale } from '@/components/i18n-provider'
 type Session = LoginSession
 type Role = Session['role']
 
-const ROLE_BADGES: Record<Role, { label: string; cls: string }> = {
+const ROLE_BADGES: Record<Role, { label: string; cls: string }> = localizedMap({
   EMPLOYEE: { label: 'Employee', cls: 'bg-stone-200 text-stone-700' },
   HR: { label: 'HR', cls: 'bg-brand-100 text-brand-800' },
   ADMIN: { label: 'Admin', cls: 'bg-slate-800 text-white' },
-}
+}, ['label'])
 
 export default function Home() {
   const { toast } = useToast()
@@ -149,7 +150,7 @@ export default function Home() {
       // own "could not load" errors so it replaces them.
       if (signedIn.current) {
         clearTimeout(timer)
-        timer = setTimeout(() => toast({ title: 'Your session has expired', description: 'Please sign in again to continue.' }), 400)
+        timer = setTimeout(() => toast({ title: tr('Your session has expired'), description: tr('Please sign in again to continue.') }), 400)
       }
       signedIn.current = false
       setSession(null)
@@ -221,7 +222,7 @@ export default function Home() {
     setDirectory([])
     setReviews([])
     setTab('self')
-    toast({ title: 'Signed out', description: 'Your session has ended.' })
+    toast({ title: tr('Signed out'), description: tr('Your session has ended.') })
   }
 
   function onProfileCreated(employee: EmployeeDTO) {
@@ -240,11 +241,11 @@ export default function Home() {
 
   async function changePassword() {
     if (pwNew.length < 12) {
-      toast({ title: 'Password too short', description: 'Use at least 12 characters.', variant: 'destructive' })
+      toast({ title: tr('Password too short'), description: tr('Use at least 12 characters.'), variant: 'destructive' })
       return
     }
     if (pwNew !== pwConfirm) {
-      toast({ title: 'Passwords do not match', description: 'Re-enter the same new password twice.', variant: 'destructive' })
+      toast({ title: tr('Passwords do not match'), description: tr('Re-enter the same new password twice.'), variant: 'destructive' })
       return
     }
     setPwSaving(true)
@@ -253,13 +254,13 @@ export default function Home() {
         method: 'POST',
         body: JSON.stringify({ currentPassword: pwCurrent, newPassword: pwNew }),
       })
-      toast({ title: 'Password changed', description: 'Use your new password the next time you sign in.' })
+      toast({ title: tr('Password changed'), description: tr('Use your new password the next time you sign in.') })
       setPwOpen(false)
       setPwCurrent('')
       setPwNew('')
       setPwConfirm('')
     } catch (err) {
-      toast({ title: 'Could not change the password', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not change the password'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setPwSaving(false)
     }
@@ -341,7 +342,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
           <img src="/inara-mark.png" alt="" className="h-10 w-10" />
           <span className="font-heading text-2xl font-bold lowercase leading-none tracking-tight text-foreground" aria-label="INARA">
-            inara
+            {tr('inara')}
           </span>
           <span className="hidden h-8 w-px bg-border sm:block" aria-hidden />
           <div className="min-w-0 flex-1">
@@ -388,7 +389,7 @@ export default function Home() {
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:items-start">
         {/* Navigation — grouped sidebar on desktop, scrollable chips on mobile */}
-        <nav aria-label="Sections" className="lg:sticky lg:top-24 lg:w-60 lg:shrink-0">
+        <nav aria-label={tr('Sections')} className="lg:sticky lg:top-24 lg:w-60 lg:shrink-0">
           <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
             {navGroups.flatMap((g) => g.items).map((item) => (
               <NavButton key={item.key} item={item} active={tab === item.key} onClick={() => setTab(item.key)} compact />
@@ -449,30 +450,30 @@ export default function Home() {
       <Dialog open={pwOpen} onOpenChange={setPwOpen}>
       <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Change my password</DialogTitle>
-          <DialogDescription>Use at least 12 characters. Ask HR to reset it if you forget it.</DialogDescription>
+            <DialogTitle>{tr('Change my password')}</DialogTitle>
+          <DialogDescription>{tr('Use at least 12 characters. Ask HR to reset it if you forget it.')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="pw-current">Current password</Label>
+              <Label htmlFor="pw-current">{tr('Current password')}</Label>
               <Input id="pw-current" type="password" value={pwCurrent} onChange={(e) => setPwCurrent(e.target.value)} autoComplete="current-password" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="pw-new">New password</Label>
+              <Label htmlFor="pw-new">{tr('New password')}</Label>
               <Input id="pw-new" type="password" value={pwNew} onChange={(e) => setPwNew(e.target.value)} autoComplete="new-password" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="pw-confirm">Confirm new password</Label>
+              <Label htmlFor="pw-confirm">{tr('Confirm new password')}</Label>
               <Input id="pw-confirm" type="password" value={pwConfirm} onChange={(e) => setPwConfirm(e.target.value)} autoComplete="new-password" />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPwOpen(false)}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button onClick={changePassword} disabled={pwSaving || !pwCurrent || !pwNew}>
-              {pwSaving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <KeyRound className="mr-1.5 h-4 w-4" />}
-              Change password
+              {pwSaving ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : <KeyRound className="me-1.5 h-4 w-4" />}
+              {tr('Change password')}
             </Button>
           </DialogFooter>
         </DialogContent>

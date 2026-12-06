@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api } from '@/lib/client'
 import { EmptyState } from './shared'
+import { tr, trPeriod } from '@/lib/i18n'
 
 type ReportData = {
   period: string | null
@@ -47,7 +48,7 @@ function Sized({ children }: { children: (width: number, height: number) => Reac
 // Download a CSV export from an authenticated API route.
 export async function downloadCsv(path: string, fallbackName: string) {
   const res = await fetch(path, { cache: 'no-store' })
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'Export failed')
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? tr('Export failed'))
   const name = res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? fallbackName
   const url = URL.createObjectURL(await res.blob())
   const a = document.createElement('a')
@@ -67,9 +68,9 @@ export function Reports({ refreshKey }: { refreshKey: number }) {
       .catch((e) => setError((e as Error).message))
   }, [refreshKey])
 
-  if (error) return <EmptyState icon={<BarChart3 />} title="Reports unavailable" description={error} />
+  if (error) return <EmptyState icon={<BarChart3 />} title={tr('Reports unavailable')} description={error} />
   if (!data) return <div className="h-48 animate-pulse rounded-xl bg-muted" />
-  const short = data.period?.split(' · ')[0] ?? '—'
+  const short = data.period ? trPeriod(data.period.split(' · ')[0]) : '—'
   const exportQuery = data.period ? `?period=${encodeURIComponent(data.period)}` : ''
 
   return (
@@ -78,29 +79,29 @@ export function Reports({ refreshKey }: { refreshKey: number }) {
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
             <BarChart3 className="h-5 w-5 text-brand-700" />
-            Reports — {short}
+            {tr('Reports — {short}', { short: short })}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Completion and results by department, and trends across appraisal periods.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{tr('Completion and results by department, and trends across appraisal periods.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => downloadCsv(`/api/hr/export${exportQuery}`, 'results.csv')}>
-            <Download className="me-1.5 h-4 w-4" /> Results CSV
+            <Download className="me-1.5 h-4 w-4" /> {tr('Results CSV')}
           </Button>
           <Button
             size="sm"
             variant="outline"
             onClick={() => downloadCsv(`/api/hr/export${exportQuery}${exportQuery ? '&' : '?'}type=payroll`, 'payroll.csv')}
           >
-            <Download className="me-1.5 h-4 w-4" /> Payroll CSV
+            <Download className="me-1.5 h-4 w-4" /> {tr('Payroll CSV')}
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
-          ['Appraised this period', data.totals.eligible],
-          ['Completed', `${data.totals.completed} (${data.totals.eligible ? Math.round((data.totals.completed / data.totals.eligible) * 100) : 0}%)`],
-          ['Employees who disagree', data.totals.disagreements],
+          [tr('Appraised this period'), data.totals.eligible],
+          [tr('Completed'), `${data.totals.completed} (${data.totals.eligible ? Math.round((data.totals.completed / data.totals.eligible) * 100) : 0}%)`],
+          [tr('Employees who disagree'), data.totals.disagreements],
         ].map(([label, value]) => (
           <Card key={String(label)}>
             <CardContent className="p-4">
@@ -114,7 +115,7 @@ export function Reports({ refreshKey }: { refreshKey: number }) {
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <CardContent className="p-5">
-            <h3 className="mb-3 font-semibold">Completion by department (%)</h3>
+            <h3 className="mb-3 font-semibold">{tr('Completion by department (%)')}</h3>
             <div className="h-64">
               <Sized>{(w, h) => (
                 <BarChart width={w} height={h} data={data.byDepartment} layout="vertical" margin={{ left: 8, right: 16 }}>
@@ -124,7 +125,7 @@ export function Reports({ refreshKey }: { refreshKey: number }) {
                   <Tooltip
                     cursor={{ fill: 'oklch(0.96 0.015 175)' }}
                     contentStyle={tooltipStyle}
-                    formatter={(v: number, _n, p) => [`${v}% (${p.payload.completed}/${p.payload.eligible})`, 'Completed']}
+                    formatter={(v: number, _n, p) => [`${v}% (${p.payload.completed}/${p.payload.eligible})`, tr('Completed')]}
                   />
                   <Bar isAnimationActive={false} dataKey="completionRate" fill={MARK} radius={[0, 4, 4, 0]} barSize={16} />
                 </BarChart>
@@ -135,10 +136,10 @@ export function Reports({ refreshKey }: { refreshKey: number }) {
 
         <Card>
           <CardContent className="p-5">
-            <h3 className="mb-3 font-semibold">Average final score by period</h3>
+            <h3 className="mb-3 font-semibold">{tr('Average final score by period')}</h3>
             <div className="h-64">
               {data.trend.every((t) => t.avgScore == null) ? (
-                <p className="text-sm text-muted-foreground">No completed appraisals yet.</p>
+                <p className="text-sm text-muted-foreground">{tr('No completed appraisals yet.')}</p>
               ) : (
                 <Sized>{(w, h) => (
                   <LineChart width={w} height={h} data={data.trend} margin={{ left: 0, right: 16, top: 8 }}>
@@ -147,7 +148,7 @@ export function Reports({ refreshKey }: { refreshKey: number }) {
                     <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={AXIS} axisLine={false} tickLine={false} width={28} />
                     <Tooltip
                       contentStyle={tooltipStyle}
-                      formatter={(v: number, _n, p) => [`${v} / 5 · ${p.payload.completed} completed · avg raise ${p.payload.avgRaise ?? '—'}%`, 'Average score']}
+                      formatter={(v: number, _n, p) => [tr('{v} / 5 · {completed} completed · avg raise {x}%', { v: v, completed: p.payload.completed, x: p.payload.avgRaise ?? '—' }), tr('Average score')]}
                     />
                     <Line isAnimationActive={false} type="monotone" dataKey="avgScore" stroke={MARK} strokeWidth={2} dot={{ r: 4, fill: MARK, stroke: '#fff', strokeWidth: 2 }} connectNulls />
                   </LineChart>
@@ -159,14 +160,14 @@ export function Reports({ refreshKey }: { refreshKey: number }) {
 
         <Card className="xl:col-span-2">
           <CardContent className="p-5">
-            <h3 className="mb-3 font-semibold">Distribution of final scores — {short}</h3>
+            <h3 className="mb-3 font-semibold">{tr('Distribution of final scores — {short}', { short: short })}</h3>
             <div className="h-56">
               <Sized>{(w, h) => (
                 <BarChart width={w} height={h} data={data.distribution} margin={{ left: 0, right: 16 }}>
                   <CartesianGrid vertical={false} stroke={GRID} />
                   <XAxis dataKey="band" tick={AXIS} axisLine={false} tickLine={false} />
                   <YAxis allowDecimals={false} tick={AXIS} axisLine={false} tickLine={false} width={28} />
-                  <Tooltip cursor={{ fill: 'oklch(0.96 0.015 175)' }} contentStyle={tooltipStyle} formatter={(v: number) => [v, 'Employees']} />
+                  <Tooltip cursor={{ fill: 'oklch(0.96 0.015 175)' }} contentStyle={tooltipStyle} formatter={(v: number) => [v, tr('Employees')]} />
                   <Bar isAnimationActive={false} dataKey="count" fill={MARK} radius={[4, 4, 0, 0]} barSize={40} />
                 </BarChart>
               )}</Sized>
@@ -180,12 +181,12 @@ export function Reports({ refreshKey }: { refreshKey: number }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Department</TableHead>
-                <TableHead className="text-end">Appraised</TableHead>
-                <TableHead className="text-end">Submitted</TableHead>
-                <TableHead className="text-end">Completed</TableHead>
-                <TableHead className="text-end">Completion</TableHead>
-                <TableHead className="text-end">Avg score</TableHead>
+                <TableHead>{tr('Department')}</TableHead>
+                <TableHead className="text-end">{tr('Appraised')}</TableHead>
+                <TableHead className="text-end">{tr('Submitted')}</TableHead>
+                <TableHead className="text-end">{tr('Completed')}</TableHead>
+                <TableHead className="text-end">{tr('Completion')}</TableHead>
+                <TableHead className="text-end">{tr('Avg score')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

@@ -41,6 +41,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { PersonPicker } from './person-picker'
+import { tr, trPeriod } from '@/lib/i18n'
 
 type HRReview = {
   id: string
@@ -127,7 +128,7 @@ const daysSince = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date
 const OVERDUE_DAYS = 14
 
 function waitingLabel(days: number) {
-  return days === 0 ? 'assigned today' : `waiting ${days} day${days === 1 ? '' : 's'}`
+  return days === 0 ? tr('assigned today') : days === 1 ? tr('waiting 1 day') : tr('waiting {days} days', { days })
 }
 
 export function HRDashboard({ refreshKey }: { refreshKey: number }) {
@@ -174,7 +175,7 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
   if (loading) return <div className="h-48 animate-pulse rounded-xl bg-muted" />
 
   if (error) {
-    return <EmptyState icon={<UserRound />} title="HR dashboard unavailable" description={error} />
+    return <EmptyState icon={<UserRound />} title={tr('HR dashboard unavailable')} description={error} />
   }
 
   if (!data) return null
@@ -182,35 +183,35 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
   const detail = detailId ? (data.appraisals.find((a) => a.id === detailId) ?? null) : null
   const stats = data.stats
   const statCards = [
-    { label: 'Employees', value: stats.totalEmployees, icon: <UserRound className="h-4 w-4" /> },
-    { label: 'In 360° review', value: stats.inProgress, icon: <Hourglass className="h-4 w-4" /> },
-    { label: 'Completed', value: stats.completed, icon: <CheckCircle2 className="h-4 w-4" /> },
-    { label: 'Not started', value: stats.notStarted, icon: <ClipboardList className="h-4 w-4" /> },
-    { label: 'Avg final score', value: stats.avgFinalScore != null ? `${stats.avgFinalScore.toFixed(2)} / 5` : '—', icon: <TrendingUp className="h-4 w-4" /> },
-    { label: 'Avg proposed raise', value: stats.avgProposedRaise != null ? `${stats.avgProposedRaise.toFixed(1)} %` : '—', icon: <Banknote className="h-4 w-4" /> },
-    { label: 'Overdue reviews', value: stats.overdueReviews, icon: <AlarmClock className="h-4 w-4" />, alert: stats.overdueReviews > 0 },
-    { label: 'Reviews with leavers', value: stats.reviewsOnLeavers, icon: <UserX className="h-4 w-4" />, alert: stats.reviewsOnLeavers > 0 },
+    { label: tr('Employees'), value: stats.totalEmployees, icon: <UserRound className="h-4 w-4" /> },
+    { label: tr('In 360° review'), value: stats.inProgress, icon: <Hourglass className="h-4 w-4" /> },
+    { label: tr('Completed'), value: stats.completed, icon: <CheckCircle2 className="h-4 w-4" /> },
+    { label: tr('Not started'), value: stats.notStarted, icon: <ClipboardList className="h-4 w-4" /> },
+    { label: tr('Avg final score'), value: stats.avgFinalScore != null ? `${stats.avgFinalScore.toFixed(2)} / 5` : '—', icon: <TrendingUp className="h-4 w-4" /> },
+    { label: tr('Avg proposed raise'), value: stats.avgProposedRaise != null ? `${stats.avgProposedRaise.toFixed(1)} %` : '—', icon: <Banknote className="h-4 w-4" /> },
+    { label: tr('Overdue reviews'), value: stats.overdueReviews, icon: <AlarmClock className="h-4 w-4" />, alert: stats.overdueReviews > 0 },
+    { label: tr('Reviews with leavers'), value: stats.reviewsOnLeavers, icon: <UserX className="h-4 w-4" />, alert: stats.reviewsOnLeavers > 0 },
     {
-      label: 'Raise budget / month',
+      label: tr('Raise budget / month'),
       value: stats.raiseBudgetMonthly.toLocaleString('en-US', { maximumFractionDigits: 0 }),
       icon: <Banknote className="h-4 w-4" />,
-      hint: stats.raisesUndecided ? `${stats.raisesUndecided} undecided (counted at proposal)` : 'all decided',
+      hint: stats.raisesUndecided ? tr('{raisesUndecided} undecided (counted at proposal)', { raisesUndecided: stats.raisesUndecided }) : tr('all decided'),
     },
   ]
   const exportQuery = data.currentPeriod ? `?period=${encodeURIComponent(data.currentPeriod)}` : ''
   async function sendReminders() {
     try {
       const res = await api<{ sent: number }>('/api/hr/reminders', { method: 'POST' })
-      toast({ title: res.sent ? `${res.sent} reminder(s) sent` : 'No reminders needed', description: 'People get at most one reminder per item each week.' })
+      toast({ title: res.sent ? tr('{sent} reminder(s) sent', { sent: res.sent }) : tr('No reminders needed'), description: tr('People get at most one reminder per item each week.') })
     } catch (err) {
-      toast({ title: 'Could not send reminders', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not send reminders'), description: (err as Error).message, variant: 'destructive' })
     }
   }
   async function exportCsv(type: 'results' | 'payroll') {
     try {
       await downloadCsv(`/api/hr/export${exportQuery}${type === 'payroll' ? `${exportQuery ? '&' : '?'}type=payroll` : ''}`, `${type}.csv`)
     } catch (err) {
-      toast({ title: 'Export failed', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Export failed'), description: (err as Error).message, variant: 'destructive' })
     }
   }
 
@@ -220,24 +221,21 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight">
             <ShieldCheck className="h-5 w-5 text-brand-700" />
-            HR Dashboard — {data.currentPeriod ?? 'no cycle yet'}
+            {tr('HR Dashboard —')} {data.currentPeriod ? trPeriod(data.currentPeriod) : tr('no cycle yet')}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Confidential to HR: the final appraisals of all staff — the complete 360° form per employee, the weighted final score and the
-            automated salary-raise proposal. Weights: supervisor {data.scoring.weights.supervisor}%, colleague{' '}
-            {data.scoring.weights.peer}%, upward {data.scoring.weights.supervisee}%, self {data.scoring.weights.self}% — re-normalized when a
-            perspective is not applicable. Click any row for the full appraisal.
+            {tr('Confidential to HR: the final appraisals of all staff — the complete 360° form per employee, the weighted final score and the automated salary-raise proposal. Weights: supervisor {supervisor}%, colleague{x}{peer}%, upward {supervisee}%, self {self}% — re-normalized when a perspective is not applicable. Click any row for the full appraisal.', { supervisor: data.scoring.weights.supervisor, x: ' ', peer: data.scoring.weights.peer, supervisee: data.scoring.weights.supervisee, self: data.scoring.weights.self })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={sendReminders}>
-            <BellRing className="me-1.5 h-4 w-4" /> Send reminders
+            <BellRing className="me-1.5 h-4 w-4" /> {tr('Send reminders')}
           </Button>
           <Button size="sm" variant="outline" onClick={() => exportCsv('results')}>
-            <Download className="me-1.5 h-4 w-4" /> Results CSV
+            <Download className="me-1.5 h-4 w-4" /> {tr('Results CSV')}
           </Button>
           <Button size="sm" variant="outline" onClick={() => exportCsv('payroll')}>
-            <Download className="me-1.5 h-4 w-4" /> Payroll CSV
+            <Download className="me-1.5 h-4 w-4" /> {tr('Payroll CSV')}
           </Button>
         </div>
       </div>
@@ -252,7 +250,7 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
                 {s.icon}
                 <span className="text-xs font-medium">{s.label}</span>
               </div>
-              <p className="text-xl font-bold tabular-nums">{s.value}</p>
+              <p className="text-xl font-bold tabular-nums"><bdi dir="ltr">{s.value}</bdi></p>
               {'hint' in s && s.hint && <p className="text-[11px] text-muted-foreground">{s.hint}</p>}
             </CardContent>
           </Card>
@@ -262,7 +260,7 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
       <div className="flex flex-wrap items-center gap-2">
         {(['ALL', 'SUBMITTED', 'COMPLETED'] as const).map((f) => (
           <Button key={f} size="sm" variant={filter === f ? 'default' : 'outline'} onClick={() => setFilter(f)}>
-            {f === 'ALL' ? 'All appraisals' : f === 'SUBMITTED' ? 'In review' : 'Completed'}
+            {f === 'ALL' ? tr('All appraisals') : f === 'SUBMITTED' ? tr('In review') : tr('Completed')}
           </Button>
         ))}
       </div>
@@ -270,8 +268,8 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
       {rows.length === 0 ? (
         <EmptyState
           icon={<ClipboardList />}
-          title="No appraisals in this view"
-          description="Change the filter, or wait for employees to submit their self-assessments."
+          title={tr('No appraisals in this view')}
+          description={tr('Change the filter, or wait for employees to submit their self-assessments.')}
         />
       ) : (
         <Card>
@@ -279,17 +277,17 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead className="hidden xl:table-cell">Department</TableHead>
-                  <TableHead>Period</TableHead>
-                  <TableHead className="text-center">Self</TableHead>
-                  <TableHead className="hidden text-center sm:table-cell">Supervisor</TableHead>
-                  <TableHead className="hidden text-center sm:table-cell">Colleague</TableHead>
-                  <TableHead className="hidden text-center md:table-cell">Upward</TableHead>
-                  <TableHead className="text-center">Final</TableHead>
-                  <TableHead className="text-center">Raise</TableHead>
-                  <TableHead className="hidden text-center lg:table-cell">Overall</TableHead>
-                  <TableHead className="hidden lg:table-cell">Status</TableHead>
+                  <TableHead>{tr('Employee')}</TableHead>
+                  <TableHead className="hidden xl:table-cell">{tr('Department')}</TableHead>
+                  <TableHead>{tr('Period')}</TableHead>
+                  <TableHead className="text-center">{tr('Self')}</TableHead>
+                  <TableHead className="hidden text-center sm:table-cell">{tr('Supervisor')}</TableHead>
+                  <TableHead className="hidden text-center sm:table-cell">{tr('Colleague')}</TableHead>
+                  <TableHead className="hidden text-center md:table-cell">{tr('Upward')}</TableHead>
+                  <TableHead className="text-center">{tr('Final')}</TableHead>
+                  <TableHead className="text-center">{tr('Raise')}</TableHead>
+                  <TableHead className="hidden text-center lg:table-cell">{tr('Overall')}</TableHead>
+                  <TableHead className="hidden lg:table-cell">{tr('Status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -309,7 +307,7 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
                         </div>
                       </TableCell>
                       <TableCell className="hidden text-sm text-muted-foreground xl:table-cell">{r.employee.department}</TableCell>
-                      <TableCell className="whitespace-nowrap text-sm" title={r.period}>{r.period.split(' · ')[0]}</TableCell>
+                      <TableCell className="whitespace-nowrap text-sm" title={trPeriod(r.period)}>{trPeriod(r.period.split(' · ')[0])}</TableCell>
                       <TableCell className="text-center"><ScorePill score={r.selfScore} /></TableCell>
                       <TableCell className="hidden text-center sm:table-cell"><ScorePill score={sup?.score ?? null} /></TableCell>
                       <TableCell className="hidden text-center sm:table-cell"><ScorePill score={peer?.score ?? null} /></TableCell>
@@ -318,16 +316,16 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
                       <TableCell className="text-center">
                         {r.raiseStatus ? (
                           <span
-                            title={`${r.raiseStatus.toLowerCase()} · proposed ${r.proposedRaise}%`}
+                            title={tr('{toLowerCase} · proposed {proposedRaise}%', { toLowerCase: tr(r.raiseStatus.charAt(0) + r.raiseStatus.slice(1).toLowerCase()), proposedRaise: r.proposedRaise })}
                             className={cn(
                               'inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold',
                               r.raiseStatus === 'DEFERRED' ? 'bg-stone-200 text-stone-700' : 'bg-emerald-600 text-white'
                             )}
                           >
-                            {r.raiseStatus === 'DEFERRED' ? 'Deferred' : `+${r.approvedRaise}%`} ✓
+                            {r.raiseStatus === 'DEFERRED' ? tr('Deferred') : `+${r.approvedRaise}%`} ✓
                           </span>
                         ) : r.proposedRaise != null ? (
-                          <span title="Proposed — not decided yet" className="inline-flex rounded-full border border-emerald-600 px-2.5 py-0.5 text-xs font-bold text-emerald-700">+{r.proposedRaise}%</span>
+                          <span title={tr('Proposed — not decided yet')} className="inline-flex rounded-full border border-emerald-600 px-2.5 py-0.5 text-xs font-bold text-emerald-700">+{r.proposedRaise}%</span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
@@ -338,19 +336,19 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
                         {(() => {
                           const pending = r.status === 'SUBMITTED' ? r.reviews.filter((x) => x.status === 'PENDING') : []
                           if (r.status === 'COMPLETED' && !r.nextLevelApprovedAt)
-                            return <p className="mt-1 text-xs text-brand-700">{!r.discussionHeldAt ? 'Awaiting discussion' : !r.employeeAcknowledgedAt ? 'Awaiting acknowledgement' : 'Awaiting sign-off'}</p>
+                            return <p className="mt-1 text-xs text-brand-700">{!r.discussionHeldAt ? tr('Awaiting discussion') : !r.employeeAcknowledgedAt ? tr('Awaiting acknowledgement') : tr('Awaiting sign-off')}</p>
                           if (pending.length === 0) return null
                           const flagged = pending.some((x) => x.overdue || !x.reviewerActive)
                           if (flagged)
                             return (
                               <p className="mt-1 text-xs font-medium text-red-600">
-                                {pending.some((x) => !x.reviewerActive) ? 'Reviewer has left' : 'Overdue'} · {pending.length} pending
+                                {pending.some((x) => !x.reviewerActive) ? tr('Reviewer has left') : tr('Overdue')} {tr('· {pending} pending', { pending: pending.length })}
                               </p>
                             )
                           const oldest = Math.max(...pending.map((x) => daysSince(x.assignedAt)))
                           return (
                             <p className={cn('mt-1 text-xs', oldest >= OVERDUE_DAYS ? 'font-medium text-red-600' : 'text-muted-foreground')}>
-                              {pending.length} pending · {oldest}d
+                              {tr('{pending} pending · {oldest}d', { pending: pending.length, oldest: oldest })}
                             </p>
                           )
                         })()}
@@ -366,13 +364,13 @@ export function HRDashboard({ refreshKey }: { refreshKey: number }) {
 
       {data.notEligibleEmployees.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          Not appraised this cycle (joined too recently):{' '}
+          {tr('Not appraised this cycle (joined too recently):{x}', { x: ' ' })}
           <span className="font-medium text-foreground">{data.notEligibleEmployees.map((e) => e.fullName).join(', ')}</span>
         </p>
       )}
       {data.notStartedEmployees.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          Not started this cycle: <span className="font-medium text-foreground">{data.notStartedEmployees.map((e) => e.fullName).join(', ')}</span>
+          {tr('Not started this cycle:')} <span className="font-medium text-foreground">{data.notStartedEmployees.map((e) => e.fullName).join(', ')}</span>
         </p>
       )}
 
@@ -402,11 +400,11 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
     <>
       <DialogHeader>
         <DialogTitle className="flex flex-wrap items-center gap-2">
-          <span>Final appraisal — {row.employee.fullName}</span>
+          <span>{tr('Final appraisal — {fullName}', { fullName: row.employee.fullName })}</span>
           <StatusBadge status={row.status} />
         </DialogTitle>
         <DialogDescription>
-          {row.employee.position} · {row.employee.department} · Reports to {row.employee.supervisorName ?? '—'} · {row.period}
+          {tr('{position} · {department} · Reports to {x} · {period}', { position: row.employee.position, department: row.employee.department, x: row.employee.supervisorName ?? '—', period: trPeriod(row.period) })}
         </DialogDescription>
         <div>
           <Button
@@ -418,14 +416,14 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
                 position: row.employee.position,
                 department: row.employee.department,
                 supervisorName: row.employee.supervisorName,
-                period: row.period,
+                period: trPeriod(row.period),
                 finalScore: row.finalScore,
                 overallRating: row.overallRating,
                 selfRatings: row.selfRatings,
                 perspectives: [
-                  { label: 'Supervisor', ratings: sup?.status === 'COMPLETED' ? sup.ratings : null },
-                  { label: 'Colleague', ratings: peer?.status === 'COMPLETED' ? peer.ratings : null },
-                  { label: 'Upward', ratings: up?.status === 'COMPLETED' ? up.ratings : null },
+                  { label: tr('Supervisor'), ratings: sup?.status === 'COMPLETED' ? sup.ratings : null },
+                  { label: tr('Colleague'), ratings: peer?.status === 'COMPLETED' ? peer.ratings : null },
+                  { label: tr('Upward'), ratings: up?.status === 'COMPLETED' ? up.ratings : null },
                 ],
                 goals: row.goals,
                 employeeSummary: row.employeeSummary,
@@ -446,35 +444,35 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
               })
             }
           >
-            <Printer className="me-1.5 h-4 w-4" /> Print / save as PDF
+            <Printer className="me-1.5 h-4 w-4" /> {tr('Print / save as PDF')}
           </Button>
         </div>
       </DialogHeader>
 
-      <ScrollArea className="max-h-[74vh] pr-3">
+      <ScrollArea className="max-h-[74vh] pe-3">
         <div className="space-y-5 pb-1">
           {/* Weighted result band */}
           <div className="flex flex-wrap gap-2">
-            <ScorePill score={row.selfScore} label="Self" />
-            <ScorePill score={sup?.score ?? null} label={`Supervisor (${sup?.reviewerName ?? '—'})`} />
-            <ScorePill score={peer?.score ?? null} label={`Colleague (${peer?.reviewerName ?? '—'})`} />
-            <ScorePill score={up?.score ?? null} label={`Upward (${up?.reviewerName ?? '—'})`} />
+            <ScorePill score={row.selfScore} label={tr('Self')} />
+            <ScorePill score={sup?.score ?? null} label={tr('Supervisor ({x})', { x: sup?.reviewerName ?? '—' })} />
+            <ScorePill score={peer?.score ?? null} label={tr('Colleague ({x})', { x: peer?.reviewerName ?? '—' })} />
+            <ScorePill score={up?.score ?? null} label={tr('Upward ({x})', { x: up?.reviewerName ?? '—' })} />
           </div>
           {row.finalScore != null && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Weighted final score</p>
-                <p className="text-2xl font-bold text-emerald-800">{row.finalScore.toFixed(2)} / 5</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{tr('Weighted final score')}</p>
+                <p className="text-2xl font-bold text-emerald-800"><bdi dir="ltr">{row.finalScore.toFixed(2)} / 5</bdi></p>
               </div>
               {row.proposedRaise != null && (
-                <div className="text-right">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Proposed salary raise</p>
+                <div className="text-end">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{tr('Proposed salary raise')}</p>
                   <p className="text-2xl font-bold text-emerald-800">+{row.proposedRaise}%</p>
                 </div>
               )}
               {row.overallRating != null && (
-                <div className="text-right">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Overall rating</p>
+                <div className="text-end">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">{tr('Overall rating')}</p>
                   <p className="font-bold text-emerald-800">{goalOptionLabel(row.overallRating)}</p>
                 </div>
               )}
@@ -486,26 +484,26 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
           {row.status === 'COMPLETED' && (
             <div className="space-y-3 rounded-xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">Discussion, development &amp; sign-off</h3>
+                <h3 className="text-sm font-semibold">{tr('Discussion, development & sign-off')}</h3>
                 <CloseoutSteps a={row} />
               </div>
               {(row.careerGoals || row.developmentNeeds) && (
                 <div className="grid gap-2 text-sm sm:grid-cols-2">
-                  <p><span className="block text-xs font-semibold uppercase text-muted-foreground">Career goals</span>{row.careerGoals || '—'}</p>
-                  <p><span className="block text-xs font-semibold uppercase text-muted-foreground">Development needs</span>{row.developmentNeeds || '—'}</p>
+                  <p><span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Career goals')}</span>{row.careerGoals || '—'}</p>
+                  <p><span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Development needs')}</span>{row.developmentNeeds || '—'}</p>
                 </div>
               )}
-              {row.discussionNotes && <p className="text-sm"><span className="font-semibold">Discussion: </span>{row.discussionNotes}</p>}
+              {row.discussionNotes && <p className="text-sm"><span className="font-semibold">{tr('Discussion:')} </span>{row.discussionNotes}</p>}
               {row.discussionHeldAt && <DevPlanTable plan={row.developmentPlan} />}
               {row.employeeAcknowledgedAt && (
                 <p className={cn('rounded-lg p-2 text-sm', row.employeeResponse !== 'AGREE' && 'bg-amber-50 text-amber-900')}>
-                  <span className="font-semibold">Employee: {RESPONSE_LABEL[row.employeeResponse ?? ''] ?? '—'}</span>
+                  <span className="font-semibold">{tr('Employee: {x}', { x: RESPONSE_LABEL[row.employeeResponse ?? ''] ?? '—' })}</span>
                   {row.employeeFinalComment ? ` — “${row.employeeFinalComment}”` : ''}
                 </p>
               )}
               {row.nextLevelApprovedAt && (
                 <p className="text-sm text-muted-foreground">
-                  Signed off by {row.nextLevelApproverName} on {formatDate(row.nextLevelApprovedAt)}
+                  {tr('Signed off by {nextLevelApproverName} on {nextLevelApprovedAt}', { nextLevelApproverName: row.nextLevelApproverName, nextLevelApprovedAt: formatDate(row.nextLevelApprovedAt) })}
                   {row.nextLevelComment ? ` — “${row.nextLevelComment}”` : ''}
                 </p>
               )}
@@ -514,29 +512,29 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
 
           {/* Section-by-section comparison of all perspectives */}
           <div>
-            <h3 className="mb-2 text-sm font-semibold">Competency sections — all perspectives</h3>
+            <h3 className="mb-2 text-sm font-semibold">{tr('Competency sections — all perspectives')}</h3>
             <SectionComparison
               perspectives={[
-                { label: 'Self', ratings: row.selfRatings },
+                { label: tr('Self'), ratings: row.selfRatings },
                 { label: `Supervisor${sup ? '' : ' —'}`, ratings: sup?.ratings ?? null },
-                { label: 'Colleague', ratings: peer?.ratings ?? null },
-                { label: 'Upward', ratings: up?.ratings ?? null },
+                { label: tr('Colleague'), ratings: peer?.ratings ?? null },
+                { label: tr('Upward'), ratings: up?.ratings ?? null },
               ]}
             />
             {(peer == null || up == null || peerSkipped || upSkipped) && (
               <p className="mt-1.5 text-xs text-muted-foreground">
-                {peer == null ? 'No colleague shares this employee’s supervisor — the peer review is not applicable. ' : ''}
-                {peerSkipped ? 'The colleague review was skipped by HR. ' : ''}
-                {up == null ? 'This employee has no direct reports — the upward review is not applicable. ' : ''}
-                {upSkipped ? 'The upward review was skipped by HR. ' : ''}
-                Weights were re-normalized across the available perspectives.
+                {peer == null ? tr('No colleague shares this employee’s supervisor — the peer review is not applicable. ') : ''}
+                {peerSkipped ? tr('The colleague review was skipped by HR. ') : ''}
+                {up == null ? tr('This employee has no direct reports — the upward review is not applicable. ') : ''}
+                {upSkipped ? tr('The upward review was skipped by HR. ') : ''}
+                {tr('Weights were re-normalized across the available perspectives.')}
               </p>
             )}
           </div>
 
           {/* Goals with self and manager options */}
           <div>
-            <h3 className="mb-2 text-sm font-semibold">Goals and performance objectives</h3>
+            <h3 className="mb-2 text-sm font-semibold">{tr('Goals and performance objectives')}</h3>
             <GoalsTable goals={row.goals} showManager />
           </div>
 
@@ -544,13 +542,13 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
           <div className="grid gap-3 md:grid-cols-2">
             {row.employeeSummary && (
               <div className="rounded-lg border p-3 text-sm">
-                <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Employee summary comment</p>
+                <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Employee summary comment')}</p>
                 <p>{row.employeeSummary}</p>
               </div>
             )}
             {row.managerSummary && (
               <div className="rounded-lg border p-3 text-sm">
-                <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Manager summary comment</p>
+                <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Manager summary comment')}</p>
                 <p>{row.managerSummary}</p>
               </div>
             )}
@@ -558,24 +556,24 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
 
           {/* Reviewer comments per section */}
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold">Reviewer comments (confidential to HR)</h3>
+            <h3 className="text-sm font-semibold">{tr('Reviewer comments (confidential to HR)')}</h3>
             {sorted.map((r) => (
               <div key={r.id} className={cn('rounded-xl border p-3', r.status === 'SKIPPED' && 'opacity-60')}>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <RelationshipBadge relationship={r.relationship} />
                     <span className="text-sm font-semibold">{r.reviewerName}</span>
-                    {!r.reviewerActive && <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-800">has left</span>}
-                    {r.overdue && <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-800">overdue</span>}
+                    {!r.reviewerActive && <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-800">{tr('has left')}</span>}
+                    {r.overdue && <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-800">{tr('overdue')}</span>}
                   </div>
                   <span className="text-xs text-muted-foreground">
                     {r.status === 'COMPLETED' ? (
-                      <>Time spent: {timeSpentLabel(r.timeSpent)} · completed {formatDate(r.completedAt)}</>
+                      <>{tr('Time spent: {timeSpentLabel} · completed {completedAt}', { timeSpentLabel: timeSpentLabel(r.timeSpent), completedAt: formatDate(r.completedAt) })}</>
                     ) : r.status === 'SKIPPED' ? (
-                      <>Skipped by HR · {formatDate(r.completedAt)}</>
+                      <>{tr('Skipped by HR · {completedAt}', { completedAt: formatDate(r.completedAt) })}</>
                     ) : (
                       <span className={cn(daysSince(r.assignedAt) >= OVERDUE_DAYS && 'font-medium text-red-600')}>
-                        Pending · {waitingLabel(daysSince(r.assignedAt))}
+                        {tr('Pending · {waitingLabel}', { waitingLabel: waitingLabel(daysSince(r.assignedAt)) })}
                       </span>
                     )}
                   </span>
@@ -584,32 +582,28 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
                 {r.status === 'COMPLETED' && <SectionCommentList comments={r.comments} />}
               </div>
             ))}
-            {sorted.length === 0 && <p className="text-sm text-muted-foreground">No reviewers were routed yet.</p>}
+            {sorted.length === 0 && <p className="text-sm text-muted-foreground">{tr('No reviewers were routed yet.')}</p>}
           </div>
 
           {/* Signature block (from the form) */}
           <div className={cn('rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground')}>
-            <p className="mb-1.5 font-semibold uppercase tracking-wide text-muted-foreground">Signatures</p>
+            <p className="mb-1.5 font-semibold uppercase tracking-wide text-muted-foreground">{tr('Signatures')}</p>
             <p>
-              Employee: <span className="font-medium text-foreground">{row.signature ?? '—'}</span> — Date:{' '}
-              {formatDate(row.submittedAt)}
+              {tr('Employee:')} <span className="font-medium text-foreground">{row.signature ?? '—'}</span> {tr('— Date:{x}{submittedAt}', { x: ' ', submittedAt: formatDate(row.submittedAt) })}
             </p>
             <p>
-              Immediate Supervisor: <span className="font-medium text-foreground">{row.managerSignature ?? '—'}</span> — Date:{' '}
-              {formatDate(row.managerSignedAt)}
+              {tr('Immediate Supervisor:')} <span className="font-medium text-foreground">{row.managerSignature ?? '—'}</span> {tr('— Date:{x}{managerSignedAt}', { x: ' ', managerSignedAt: formatDate(row.managerSignedAt) })}
             </p>
             <p>
-              Next Level Supervisor: <span className="font-medium text-foreground">{row.nextLevelApproverName ?? row.nextLevelSupervisorName ?? '—'}</span> —
-              Date: {formatDate(row.nextLevelApprovedAt)}
+              {tr('Next Level Supervisor:')} <span className="font-medium text-foreground">{row.nextLevelApproverName ?? row.nextLevelSupervisorName ?? '—'}</span> {tr('— Date: {nextLevelApprovedAt}', { nextLevelApprovedAt: formatDate(row.nextLevelApprovedAt) })}
             </p>
             <p className="mt-1.5 italic">
-              The signature indicates that the content of this assessment has been reviewed with the employee but does not
-              necessarily signify agreement with the content.
+              {tr('The signature indicates that the content of this assessment has been reviewed with the employee but does not necessarily signify agreement with the content.')}
             </p>
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Submitted {formatDate(row.submittedAt)} · Completed {formatDate(row.completedAt)}
+            {tr('Submitted {submittedAt} · Completed {completedAt}', { submittedAt: formatDate(row.submittedAt), completedAt: formatDate(row.completedAt) })}
           </p>
         </div>
       </ScrollArea>
@@ -640,7 +634,7 @@ function PendingReviewActions({ review, onChanged }: { review: HRReview; onChang
       const res = await api<{ candidates: Candidate[] }>(`/api/hr/reviews/${review.id}`)
       setCandidates(res.candidates)
     } catch (err) {
-      toast({ title: 'Could not load eligible reviewers', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not load eligible reviewers'), description: (err as Error).message, variant: 'destructive' })
       setPicking(false)
     }
   }
@@ -652,13 +646,13 @@ function PendingReviewActions({ review, onChanged }: { review: HRReview; onChang
         method: 'POST',
         body: JSON.stringify(body),
       })
-      toast({ title: success(res), description: res.appraisalCompleted ? 'All reviews are in — the appraisal is now finalized.' : undefined })
+      toast({ title: success(res), description: res.appraisalCompleted ? tr('All reviews are in — the appraisal is now finalized.') : undefined })
       setPicking(false)
       setChoice('')
       setCandidates(null)
       onChanged()
     } catch (err) {
-      toast({ title: 'Action failed', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Action failed'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
       setConfirmSkip(false)
@@ -669,15 +663,15 @@ function PendingReviewActions({ review, onChanged }: { review: HRReview; onChang
     <div className="rounded-lg bg-muted/40 p-2.5">
       {!picking ? (
         <div className="flex flex-wrap items-center gap-2">
-          <p className="mr-auto text-xs text-muted-foreground">Reviewer unavailable or not responding?</p>
+          <p className="mr-auto text-xs text-muted-foreground">{tr('Reviewer unavailable or not responding?')}</p>
           <Button size="sm" variant="outline" onClick={openPicker} disabled={busy}>
-            <UserRoundCog className="mr-1.5 h-3.5 w-3.5" />
-            Reassign
+            <UserRoundCog className="me-1.5 h-3.5 w-3.5" />
+            {tr('Reassign')}
           </Button>
           {canSkip && (
             <Button size="sm" variant="outline" onClick={() => setConfirmSkip(true)} disabled={busy}>
-              <SkipForward className="mr-1.5 h-3.5 w-3.5" />
-              Skip
+              <SkipForward className="me-1.5 h-3.5 w-3.5" />
+              {tr('Skip')}
             </Button>
           )}
         </div>
@@ -685,14 +679,14 @@ function PendingReviewActions({ review, onChanged }: { review: HRReview; onChang
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
             {review.relationship === 'SUPERVISOR'
-              ? 'Choose an acting supervisor to complete this review, including the manager’s part of the form.'
+              ? tr('Choose an acting supervisor to complete this review, including the manager’s part of the form.')
               : review.relationship === 'PEER'
-                ? 'Eligible: other employees who report to the same supervisor.'
-                : 'Eligible: other direct reports of this employee.'}
+                ? tr('Eligible: other employees who report to the same supervisor.')
+                : tr('Eligible: other direct reports of this employee.')}
           </p>
           {candidates && candidates.length === 0 ? (
             <p className="text-xs font-medium text-foreground">
-              Nobody else is eligible.{canSkip ? ' Skip this review instead so the appraisal can be finalized.' : ''}
+              {tr('Nobody else is eligible.')}{canSkip ? tr(' Skip this review instead so the appraisal can be finalized.') : ''}
             </p>
           ) : (
             <PersonPicker
@@ -700,19 +694,19 @@ function PendingReviewActions({ review, onChanged }: { review: HRReview; onChang
               value={choice}
               onChange={setChoice}
               disabled={!candidates || busy}
-              placeholder={candidates ? 'Search for the new reviewer' : 'Loading…'}
+              placeholder={candidates ? tr('Search for the new reviewer') : tr('Loading…')}
             />
           )}
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={() => setPicking(false)} disabled={busy}>
-              Cancel
+              {tr('Cancel')}
             </Button>
             <Button
               size="sm"
               disabled={!choice || busy}
-              onClick={() => act({ action: 'reassign', reviewerId: choice }, (res) => `Review reassigned to ${res.reviewerName}`)}
+              onClick={() => act({ action: 'reassign', reviewerId: choice }, (res) => tr('Review reassigned to {reviewerName}', { reviewerName: res.reviewerName }))}
             >
-              Reassign review
+              {tr('Reassign review')}
             </Button>
           </div>
         </div>
@@ -721,22 +715,21 @@ function PendingReviewActions({ review, onChanged }: { review: HRReview; onChang
       <AlertDialog open={confirmSkip} onOpenChange={setConfirmSkip}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Skip the {roleName} review?</AlertDialogTitle>
+            <AlertDialogTitle>{tr('Skip the {roleName} review?', { roleName: roleName })}</AlertDialogTitle>
             <AlertDialogDescription>
-              {review.reviewerName} will no longer see this review. The final score is calculated without it and its weight is
-              re-normalized across the remaining perspectives. This cannot be undone.
+              {tr('{reviewerName} will no longer see this review. The final score is calculated without it and its weight is re-normalized across the remaining perspectives. This cannot be undone.', { reviewerName: review.reviewerName })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>{tr('Cancel')}</AlertDialogCancel>
             <AlertDialogAction
               disabled={busy}
               onClick={(e) => {
                 e.preventDefault()
-                act({ action: 'skip' }, () => `The ${roleName} review was skipped`)
+                act({ action: 'skip' }, () => tr('The {roleName} review was skipped', { roleName: roleName }))
               }}
             >
-              Skip review
+              {tr('Skip review')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -760,72 +753,72 @@ function RaiseDecision({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: num
     setBusy(true)
     try {
       await api(`/api/hr/appraisals/${row.id}/raise`, { method: 'POST', body: JSON.stringify({ status, percent: Number(percent), note }) })
-      toast({ title: 'Raise decision saved' })
+      toast({ title: tr('Raise decision saved') })
       setMode(null)
       onChanged()
     } catch (err) {
-      toast({ title: 'Could not save', description: (err as Error).message, variant: 'destructive' })
+      toast({ title: tr('Could not save'), description: (err as Error).message, variant: 'destructive' })
     } finally {
       setBusy(false)
     }
   }
 
   const monthly = (pct: number | null) =>
-    row.salary != null && pct != null ? ` · +${((row.salary * pct) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })} / month` : ''
+    row.salary != null && pct != null ? tr(' · +{x} / month', { x: ((row.salary * pct) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) }) : ''
 
   return (
     <div className="space-y-3 rounded-xl border p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-          <Banknote className="h-4 w-4 text-brand-700" /> Salary decision
+          <Banknote className="h-4 w-4 text-brand-700" /> {tr('Salary decision')}
         </h3>
         <span className="text-xs text-muted-foreground">
-          Proposed +{row.proposedRaise}%{monthly(row.proposedRaise)}
-          {row.salary != null ? ` · salary ${row.salary.toLocaleString('en-US')}` : ' · no salary on file'}
+          {tr('Proposed +{proposedRaise}%{monthly}', { proposedRaise: row.proposedRaise, monthly: monthly(row.proposedRaise) })}
+          {row.salary != null ? tr(' · salary {salary}', { salary: row.salary.toLocaleString('en-US') }) : tr(' · no salary on file')}
         </span>
       </div>
       {row.raiseStatus && !mode ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <p>
             <span className="font-semibold">
-              {row.raiseStatus === 'DEFERRED' ? 'Deferred' : `${row.raiseStatus === 'ADJUSTED' ? 'Adjusted to' : 'Approved'} +${row.approvedRaise}%`}
+              {row.raiseStatus === 'DEFERRED' ? tr('Deferred') : `${row.raiseStatus === 'ADJUSTED' ? tr('Adjusted to') : tr('Approved')} +${row.approvedRaise}%`}
             </span>
-            {monthly(row.approvedRaise)} · by {row.raiseDecidedBy} on {formatDate(row.raiseDecidedAt)}
+            {tr('{monthly} · by {raiseDecidedBy} on {raiseDecidedAt}', { monthly: monthly(row.approvedRaise), raiseDecidedBy: row.raiseDecidedBy, raiseDecidedAt: formatDate(row.raiseDecidedAt) })}
             {row.raiseNote ? ` — “${row.raiseNote}”` : ''}
           </p>
           <Button size="sm" variant="ghost" onClick={() => setMode('ADJUSTED')}>
-            Change
+            {tr('Change')}
           </Button>
         </div>
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" disabled={busy} onClick={() => save('APPROVED')}>
-              Approve +{row.proposedRaise}%
+              {tr('Approve +{proposedRaise}%', { proposedRaise: row.proposedRaise })}
             </Button>
             <Button size="sm" variant={mode === 'ADJUSTED' ? 'default' : 'outline'} onClick={() => setMode('ADJUSTED')}>
-              Adjust
+              {tr('Adjust')}
             </Button>
             <Button size="sm" variant={mode === 'DEFERRED' ? 'default' : 'outline'} onClick={() => setMode('DEFERRED')}>
-              Defer
+              {tr('Defer')}
             </Button>
           </div>
           {(mode === 'ADJUSTED' || mode === 'DEFERRED') && (
             <div className="grid gap-2 sm:grid-cols-[120px_1fr_auto] sm:items-end">
               {mode === 'ADJUSTED' ? (
                 <div className="space-y-1">
-                  <Label htmlFor={`pct-${row.id}`} className="text-xs">Raise %</Label>
+                  <Label htmlFor={`pct-${row.id}`} className="text-xs">{tr('Raise %')}</Label>
                   <Input id={`pct-${row.id}`} type="number" min={0} max={maxRaise} step={0.5} value={percent} onChange={(e) => setPercent(e.target.value)} />
                 </div>
               ) : (
                 <span />
               )}
               <div className="space-y-1">
-                <Label htmlFor={`note-${row.id}`} className="text-xs">Reason *</Label>
-                <Textarea id={`note-${row.id}`} rows={1} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. budget cap, probation, promotion pending" />
+                <Label htmlFor={`note-${row.id}`} className="text-xs">{tr('Reason *')}</Label>
+                <Textarea id={`note-${row.id}`} rows={1} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('e.g. budget cap, probation, promotion pending')} />
               </div>
               <Button size="sm" disabled={busy || !note.trim()} onClick={() => save(mode)}>
-                Save
+                {tr('Save')}
               </Button>
             </div>
           )}

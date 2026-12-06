@@ -1,3 +1,5 @@
+import { dateLocale, tr, trMessage } from '@/lib/i18n'
+
 // Same-origin API requests use the HttpOnly session cookie. Clear any legacy
 // bearer token left by an earlier version after deployment.
 export function clearLegacyToken() {
@@ -27,7 +29,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     data = text ? JSON.parse(text) : {}
   } catch {
     // Not JSON (e.g. a platform error page or a timeout): report it plainly.
-    data = { error: res.ok ? 'The server sent an unexpected response.' : `The server is not responding properly (error ${res.status}). Please try again.` }
+    data = { error: res.ok ? tr('The server sent an unexpected response.') : tr('The server is not responding properly (error {status}). Please try again.', { status: res.status }) }
     if (res.ok) throw new ApiError((data as { error: string }).error, res.status)
   }
   if (!res.ok) {
@@ -35,7 +37,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     // (A wrong password on the sign-in form is also a 401 — not a session issue.)
     if (res.status === 401 && !path.startsWith('/api/auth/') && typeof window !== 'undefined')
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
-    const message = (data as { error?: string }).error || `Request failed (${res.status})`
+    const raw = (data as { error?: string }).error
+    const message = raw ? trMessage(raw) : tr('Request failed ({status})', { status: res.status })
     throw new ApiError(message, res.status)
   }
   return data as T
@@ -50,10 +53,10 @@ export async function apiDownload(path: string, fallbackName: string) {
     cache: 'no-store',
   })
   if (!res.ok) {
-    let message = `Download failed (${res.status})`
+    let message = tr('Download failed ({status})', { status: res.status })
     try {
       const data = await res.json()
-      if (data?.error) message = data.error
+      if (data?.error) message = trMessage(data.error)
     } catch {
       /* not JSON */
     }
@@ -75,5 +78,5 @@ export async function apiDownload(path: string, fallbackName: string) {
 
 export function formatDate(value?: string | Date | null): string {
   if (!value) return '—'
-  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(value).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }

@@ -6,6 +6,8 @@
 // summary comments and the signature block.
 // ============================================================
 
+import { localizedList, localizedRecord } from '@/lib/i18n'
+
 export const DEPARTMENTS = [
   'Executive Management',
   'Programs',
@@ -18,7 +20,7 @@ export const DEPARTMENTS = [
 // ------------------------------------------------------------
 // Rating definitions (as printed on the form)
 // ------------------------------------------------------------
-export const RATING_SCALE: { value: number; label: string; description: string }[] = [
+export const RATING_SCALE: { value: number; label: string; description: string }[] = localizedList([
   {
     value: 5,
     label: 'Exceptional',
@@ -47,14 +49,14 @@ export const RATING_SCALE: { value: number; label: string; description: string }
     label: 'Needs Improvement',
     description: 'Consistently falls short of performance standards.',
   },
-]
+], ['label', 'description'])
 
 // ------------------------------------------------------------
 // The six competency sections with all 27 rated items
 // ------------------------------------------------------------
 export type FormSection = { key: string; title: string; items: { key: string; text: string }[] }
 
-export const FORM_SECTIONS: FormSection[] = [
+const FORM_SECTIONS_EN: FormSection[] = [
   {
     key: 'quality',
     title: 'Quality of Work',
@@ -120,6 +122,12 @@ export const FORM_SECTIONS: FormSection[] = [
   },
 ]
 
+export const FORM_SECTIONS: FormSection[] = FORM_SECTIONS_EN.map((section) => {
+  const out = localizedList([section], ['title'])[0]
+  out.items = localizedList(section.items, ['text'])
+  return out
+})
+
 export const ALL_ITEMS = FORM_SECTIONS.flatMap((s) => s.items)
 
 export type Ratings = Record<string, number> // itemKey (q1…n3) -> 1..5
@@ -134,12 +142,12 @@ export type PlannedGoal = {
   addedByName?: string
 }
 
-export const GOAL_STATUS_LABELS: Record<string, string> = {
+export const GOAL_STATUS_LABELS: Record<string, string> = localizedRecord({
   DRAFT: 'Draft',
   SUBMITTED: 'Awaiting approval',
   APPROVED: 'Approved',
   RETURNED: 'Returned for changes',
-}
+})
 
 export type Goal = {
   id: string
@@ -153,7 +161,7 @@ export type Goal = {
 // GOALS AND PERFORMANCE OBJECTIVES — assessment options
 // (Appendix 2 of the form)
 // ------------------------------------------------------------
-export const GOAL_OPTIONS: { value: number; label: string; short: string; description: string }[] = [
+export const GOAL_OPTIONS: { value: number; label: string; short: string; description: string }[] = localizedList([
   {
     value: 3,
     label: 'Option 3',
@@ -175,18 +183,18 @@ export const GOAL_OPTIONS: { value: number; label: string; short: string; descri
     description:
       'Meets some or a few of the agreed-upon performance goals. Requires guidance to complete work according to expected standards and timelines. Makes limited or no contributions to improving organizational efficiency and effectiveness. If very few or no goals were met, a Performance Improvement Plan (PIP) is strongly advised.',
   },
-]
+], ['label', 'short', 'description'])
 
 // ------------------------------------------------------------
 // Time spent interacting with the employee (top of the form)
 // ------------------------------------------------------------
-export const TIME_SPENT_OPTIONS: { value: string; label: string }[] = [
+export const TIME_SPENT_OPTIONS: { value: string; label: string }[] = localizedList([
   { value: 'EVERY_DAY', label: 'Every Day' },
   { value: 'FEW_TIMES_A_WEEK', label: 'A few times a week' },
   { value: 'FEW_TIMES_A_MONTH', label: 'A few times a month' },
   { value: 'EVERY_FEW_MONTHS', label: 'Every few months' },
   { value: 'NA', label: 'N.A. (Never)' },
-]
+], ['label'])
 
 // ------------------------------------------------------------
 // 360° routing and scoring
@@ -194,11 +202,11 @@ export const TIME_SPENT_OPTIONS: { value: string; label: string }[] = [
 // Weighting of the four perspectives in the final score. When a component is
 // not applicable (e.g. the employee has no direct reports), the remaining
 // weights are re-normalized proportionally.
-export const RELATIONSHIP_LABELS: Record<string, string> = {
+export const RELATIONSHIP_LABELS: Record<string, string> = localizedRecord({
   SUPERVISOR: 'Supervisor',
   PEER: 'Colleague (same supervisor)',
   SUPERVISEE: 'Direct report (upward)',
-}
+})
 
 // Average over every rated item (1..5) of the 27-item form.
 export function averageRatings(ratings: Ratings): number | null {

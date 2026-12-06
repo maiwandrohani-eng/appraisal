@@ -1,9 +1,11 @@
 // Help text for the 360° form: what each area and statement means, with an
 // example of what it looks like in practice. Display only — not stored.
 
+import { localizedMap } from '@/lib/i18n'
+
 export type Help = { meaning: string; example: string }
 
-export const SECTION_HELP: Record<string, Help> = {
+export const SECTION_HELP: Record<string, Help> = localizedMap({
   quality: {
     meaning: 'How accurate, complete and reliable the work is — and how much the person cares about getting it right.',
     example: 'Reports and files are correct the first time and rarely need to be redone.',
@@ -29,9 +31,9 @@ export const SECTION_HELP: Record<string, Help> = {
     meaning: 'Looking for better ways of working and supporting new ideas — their own and other people’s.',
     example: 'Suggests a simpler shared tracker that saves the team time every week.',
   },
-}
+}, ['meaning', 'example'])
 
-export const ITEM_HELP: Record<string, Help> = {
+export const ITEM_HELP: Record<string, Help> = localizedMap({
   // Quality of work
   q1: {
     meaning: 'Aims for accurate, complete, well-presented work rather than “good enough”.',
@@ -146,4 +148,4 @@ export const ITEM_HELP: Record<string, Help> = {
     meaning: 'Recognizes and thanks people who come up with creative solutions.',
     example: 'Credits a team member by name when their idea improves the work.',
   },
-}
+}, ['meaning', 'example'])

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n'
 
 export type PickerPerson = { id: string; fullName: string; position: string; department?: string; note?: string }
 
@@ -16,7 +17,7 @@ export function PersonPicker({
   people,
   value,
   onChange,
-  placeholder = 'Search by name…',
+  placeholder = tr('Search by name…'),
   disabled = false,
   className,
 }: {
@@ -46,7 +47,7 @@ export function PersonPicker({
           className={cn('w-full justify-between bg-background font-normal', !selected && 'text-muted-foreground', className)}
         >
           <span className="truncate">{selected ? `${selected.fullName} — ${selected.position}` : placeholder}</span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-72 p-0" align="start">
@@ -63,9 +64,9 @@ export function PersonPicker({
               : 0
           }}
         >
-          <CommandInput placeholder="Type a name, position or department…" />
+          <CommandInput placeholder={tr('Type a name, position or department…')} />
           <CommandList>
-            <CommandEmpty>Nobody found.</CommandEmpty>
+            <CommandEmpty>{tr('Nobody found.')}</CommandEmpty>
             <CommandGroup>
               {sorted.map((p) => (
                 <CommandItem
@@ -77,7 +78,7 @@ export function PersonPicker({
                     setOpen(false)
                   }}
                 >
-                  <Check className={cn('mr-2 h-4 w-4 shrink-0', value === p.id ? 'opacity-100' : 'opacity-0')} />
+                  <Check className={cn('me-2 h-4 w-4 shrink-0', value === p.id ? 'opacity-100' : 'opacity-0')} />
                   <span className="min-w-0 truncate">
                     {p.fullName}
                     <span className="text-muted-foreground">
