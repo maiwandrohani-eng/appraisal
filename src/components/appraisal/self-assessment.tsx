@@ -434,6 +434,7 @@ export function SelfAssessment({
                 <p className="mt-1">
                   {tr('5 = Exceptional · 4 = Exceeds Expectations · 3 = Meets Expectations · 2 = Below Expectations · 1 = Needs Improvement')}
                 </p>
+                <p className="mt-1">{tr('N/A = not applicable to this employee (counts as 3).')}</p>
                 <p className="mt-1">
                   {tr('Rated')} <span className="font-semibold text-foreground">{ratedCount}/27</span> {tr('items — every item is required before you can continue.')}
                 </p>

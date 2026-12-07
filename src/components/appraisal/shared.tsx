@@ -1,6 +1,6 @@
 'use client'
 
-import { FORM_SECTIONS, GOAL_OPTIONS, RATING_SCALE, RELATIONSHIP_LABELS, TIME_SPENT_OPTIONS, sectionScore } from '@/lib/constants'
+import { FORM_SECTIONS, GOAL_OPTIONS, NA_SCORE, RATING_NA, RATING_SCALE, RELATIONSHIP_LABELS, TIME_SPENT_OPTIONS, averageRatings, sectionScore } from '@/lib/constants'
 import type { Goal, Ratings, SectionComments } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
@@ -92,9 +92,7 @@ export type ReviewTask = {
 }
 
 export function avgOf(ratings: Ratings): number | null {
-  const values = Object.values(ratings).filter((v) => typeof v === 'number' && v >= 1 && v <= 5)
-  if (values.length === 0) return null
-  return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) / 100
+  return averageRatings(ratings)
 }
 
 export function scoreColor(score: number | null | undefined): string {
@@ -191,7 +189,7 @@ export function EmptyState({
 }
 
 // ------------------------------------------------------------
-// 1–5 rating control for the 27 form items
+// 1–5 (+ N/A) rating control for the 27 form items
 // ------------------------------------------------------------
 export function RatingControl({
   value,
@@ -223,6 +221,22 @@ export function RatingControl({
           {option.value}
         </button>
       ))}
+      <button
+        type="button"
+        onClick={() => onChange(RATING_NA)}
+        title={tr('Not applicable to this employee (counts as {score})', { score: NA_SCORE })}
+        aria-label={tr('Not applicable')}
+        aria-pressed={value === RATING_NA}
+        className={cn(
+          'rounded-lg border px-2 font-semibold transition-colors',
+          size === 'sm' ? 'h-8 text-xs' : 'h-9 text-sm',
+          value === RATING_NA
+            ? 'border-slate-600 bg-slate-600 text-white'
+            : 'border-border bg-card text-muted-foreground hover:border-slate-500 hover:text-slate-700'
+        )}
+      >
+        {tr('N/A')}
+      </button>
     </div>
   )
 }
@@ -372,10 +386,19 @@ export function SectionReadOnly({
               <span
                 className={cn(
                   'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                  typeof value === 'number' ? scoreColor(value) : 'bg-muted text-muted-foreground'
+                  value === RATING_NA
+                    ? 'bg-slate-100 text-slate-600'
+                    : typeof value === 'number'
+                      ? scoreColor(value)
+                      : 'bg-muted text-muted-foreground'
                 )}
+                title={value === RATING_NA ? tr('Not applicable to this employee (counts as {score})', { score: NA_SCORE }) : undefined}
               >
-                {typeof value === 'number' ? `${value} · ${label}` : '—'}
+                {value === RATING_NA
+                  ? `${tr('N/A')} · ${tr('Not applicable')}`
+                  : typeof value === 'number'
+                    ? `${value} · ${label}`
+                    : '—'}
               </span>
             </div>
           )

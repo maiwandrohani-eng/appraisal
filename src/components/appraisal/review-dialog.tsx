@@ -204,7 +204,8 @@ export function ReviewDialog({
                 <div>
                   <h3 className="text-sm font-semibold">{tr('Your assessment of {x}', { x: subject.fullName.split(' ')[0] })}</h3>
                   <p className="text-xs text-muted-foreground">
-                    {tr('Rate every item independently of the self-assessment above. 5 = Exceptional, 3 = Meets Expectations, 1 = Needs Improvement.')}
+                    {tr('Rate every item independently of the self-assessment above. 5 = Exceptional, 3 = Meets Expectations, 1 = Needs Improvement.')}{' '}
+                    {tr('N/A = not applicable to this employee (counts as 3).')}
                   </p>
                 </div>
                 {FORM_SECTIONS.map((section, i) => (

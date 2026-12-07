@@ -1462,5 +1462,9 @@
  "Goal edited by supervisor": "تعديل هدف من المشرف",
  "Only goals you added can be edited — ask the employee to change their own goals.": "يمكن تعديل الأهداف التي أضفتها أنت فقط — اطلب من الموظف تعديل أهدافه بنفسه.",
  "employee": "الموظف",
- ", ": "، "
+ ", ": "، ",
+ "N/A": "غير منطبق",
+ "Not applicable": "لا ينطبق",
+ "Not applicable to this employee (counts as {score})": "لا ينطبق على هذا الموظف (يُحتسب {score})",
+ "N/A = not applicable to this employee (counts as 3).": "غير منطبق = لا ينطبق هذا البند على الموظف (يُحتسب 3)."
 }

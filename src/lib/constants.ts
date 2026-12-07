@@ -6,7 +6,7 @@
 // summary comments and the signature block.
 // ============================================================
 
-import { localizedList, localizedRecord } from '@/lib/i18n'
+import { localizedList, localizedRecord, tr } from '@/lib/i18n'
 
 export const DEPARTMENTS = [
   'Executive Management',
@@ -130,7 +130,7 @@ export const FORM_SECTIONS: FormSection[] = FORM_SECTIONS_EN.map((section) => {
 
 export const ALL_ITEMS = FORM_SECTIONS.flatMap((s) => s.items)
 
-export type Ratings = Record<string, number> // itemKey (q1…n3) -> 1..5
+export type Ratings = Record<string, number> // itemKey (q1…n3) -> 1..5, or 0 = N/A (counts as 3)
 export type SectionComments = Record<string, string> // sectionKey -> "Your comments"
 // A goal as planned at the start of a cycle (before it is assessed).
 export type PlannedGoal = {
@@ -208,31 +208,44 @@ export const RELATIONSHIP_LABELS: Record<string, string> = localizedRecord({
   SUPERVISEE: 'Direct report (upward)',
 })
 
-// Average over every rated item (1..5) of the 27-item form.
-export function averageRatings(ratings: Ratings): number | null {
-  const values = Object.values(ratings).filter((v) => typeof v === 'number' && v >= 1 && v <= 5)
-  if (values.length === 0) return null
-  return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) / 100
+// "N/A" on a competency item: not applicable to the employee. Stored as 0 and
+// counted as a 3 (the middle of the scale) in every average.
+export const RATING_NA = 0
+export const NA_SCORE = 3
+
+// The value an item contributes to the averages: 1..5 as rated, N/A -> 3,
+// anything else (unrated) -> null.
+export function ratingScore(v: unknown): number | null {
+  if (v === RATING_NA) return NA_SCORE
+  return typeof v === 'number' && v >= 1 && v <= 5 ? v : null
 }
 
-// Average of the items of one section.
+function averageOf(values: unknown[]): number | null {
+  const scores = values.map(ratingScore).filter((v): v is number => v !== null)
+  if (scores.length === 0) return null
+  return Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100
+}
+
+// Average over every rated item of the 27-item form (N/A counts as 3).
+export function averageRatings(ratings: Ratings): number | null {
+  return averageOf(Object.values(ratings))
+}
+
+// Average of the items of one section (N/A counts as 3).
 export function sectionScore(ratings: Ratings, sectionKey: string): number | null {
   const section = FORM_SECTIONS.find((s) => s.key === sectionKey)
   if (!section) return null
-  const values = section.items.map((i) => ratings[i.key]).filter((v) => typeof v === 'number' && v >= 1 && v <= 5)
-  if (values.length === 0) return null
-  return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) / 100
+  return averageOf(section.items.map((i) => ratings[i.key]))
 }
 
-// Item texts that are still missing a valid 1..5 rating.
+// Item texts that are still missing a rating (1..5 or N/A).
 export function missingItems(ratings: Ratings): string[] {
-  return ALL_ITEMS.filter((i) => typeof ratings[i.key] !== 'number' || ratings[i.key] < 1 || ratings[i.key] > 5).map(
-    (i) => i.text
-  )
+  return ALL_ITEMS.filter((i) => ratingScore(ratings[i.key]) === null).map((i) => i.text)
 }
 
 export function ratingLabel(value: number | null | undefined): string {
   if (typeof value !== 'number') return '—'
+  if (value === RATING_NA) return tr('Not applicable')
   return RATING_SCALE.find((r) => r.value === value)?.label ?? '—'
 }
 
