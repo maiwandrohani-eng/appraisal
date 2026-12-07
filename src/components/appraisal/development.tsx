@@ -27,7 +27,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Textarea } from '@/components/ui/textarea'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
+import { RichText } from '@/components/ui/rich-text'
+import { plainLength } from '@/lib/rich-text'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
 import { cn } from '@/lib/utils'
@@ -202,14 +204,14 @@ export function MyDevelopment({ me, refreshKey }: { me: EmployeeDTO; refreshKey:
                   </div>
                   {(p.careerGoals || p.developmentNeeds) && (
                     <div className="grid gap-2 text-sm sm:grid-cols-2">
-                      <p>
+                      <div>
                         <span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Career goals')}</span>
-                        {p.careerGoals || '—'}
-                      </p>
-                      <p>
+                        {p.careerGoals ? <RichText value={p.careerGoals} /> : '—'}
+                      </div>
+                      <div>
                         <span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Development needs')}</span>
-                        {p.developmentNeeds || '—'}
-                      </p>
+                        {p.developmentNeeds ? <RichText value={p.developmentNeeds} /> : '—'}
+                      </div>
                     </div>
                   )}
                   <DevPlanTable plan={p.actions} />
@@ -312,7 +314,7 @@ function AssignmentCard({ a, onSaved }: { a: Assignment; onSaved: () => void }) 
             </p>
           </div>
         </div>
-        <p className="whitespace-pre-wrap text-sm">{a.item.description}</p>
+        <RichText value={a.item.description} className="text-sm" />
         <Resources resources={a.item.resources} />
 
         {isFeedback ? (
@@ -329,7 +331,7 @@ function AssignmentCard({ a, onSaved }: { a: Assignment; onSaved: () => void }) 
           <>
             {(a.employeeNote || a.evidenceUrl) && !editing && (
               <div className="rounded-lg bg-muted/40 p-3 text-sm">
-                {a.employeeNote && <p>{a.employeeNote}</p>}
+                {a.employeeNote && <RichText value={a.employeeNote} />}
                 {a.evidenceUrl && (
                   <a href={a.evidenceUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline">
                     <Link2 className="h-3 w-3" /> {tr('Evidence')}
@@ -341,7 +343,7 @@ function AssignmentCard({ a, onSaved }: { a: Assignment; onSaved: () => void }) 
             {editing && (
               <div className="grid gap-2 rounded-lg bg-muted/40 p-3">
                 <Label htmlFor={`note-${a.id}`} className="text-xs">{tr('What did you do? (optional)')}</Label>
-                <Textarea id={`note-${a.id}`} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+                <RichTextEditor id={`note-${a.id}`} rows={2} value={note} onChange={setNote} className="bg-background" />
                 <Label htmlFor={`ev-${a.id}`} className="text-xs">{tr('Evidence link (certificate, document…) — optional')}</Label>
                 <Input id={`ev-${a.id}`} value={evidence} onChange={(e) => setEvidence(e.target.value)} placeholder="https://…" />
               </div>
@@ -495,7 +497,7 @@ export function DevelopmentManage({ directory, refreshKey }: { directory: Employ
   const valid =
     !!form &&
     form.title.trim().length >= 3 &&
-    form.description.trim().length >= 10 &&
+    plainLength(form.description) >= 10 &&
     (form.audience !== 'DEPARTMENT' || !!form.department) &&
     (form.audience !== 'EMPLOYEES' || form.employeeIds.length > 0)
 
@@ -630,11 +632,11 @@ export function DevelopmentManage({ directory, refreshKey }: { directory: Employ
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="dev-desc">{form.category === 'FEEDBACK' ? tr('Feedback *') : tr('Instructions — what to do and how *')}</Label>
-                  <Textarea
+                  <RichTextEditor
                     id="dev-desc"
                     rows={5}
                     value={form.description}
-                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    onChange={(v) => setForm((f) => (f ? { ...f, description: v } : f))}
                     placeholder={
                       form.category === 'FEEDBACK'
                         ? tr('Your feedback and any guidance for the employee.')
@@ -794,14 +796,14 @@ export function DevelopmentManage({ directory, refreshKey }: { directory: Employ
                       </span>
                     </div>
                     {(a.employeeNote || a.evidenceUrl) && (
-                      <p className="ps-10 text-xs text-muted-foreground">
-                        {a.employeeNote}
+                      <div className="ps-10 text-xs text-muted-foreground">
+                        {a.employeeNote && <RichText value={a.employeeNote} />}
                         {a.evidenceUrl && (
                           <a href={a.evidenceUrl} target="_blank" rel="noopener noreferrer" className="ms-2 font-medium text-brand-700 hover:underline">
                             {tr('Evidence ↗')}
                           </a>
                         )}
-                      </p>
+                      </div>
                     )}
                   </li>
                 ))}

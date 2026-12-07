@@ -17,7 +17,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (feedback.recipientId !== session.employeeId) return forbidden('Only the person who received it can report it.')
   if (feedback.reportedAt) return NextResponse.json({ error: 'Already reported to HR.' }, { status: 409 })
 
-  const note = String(body.note ?? '').trim().slice(0, 1000) || null
+  const note = String(body.note ?? '').trim().slice(0, 4000) || null
   await db.feedback.update({ where: { id }, data: { reportedAt: new Date(), reportNote: note } })
   await audit(session, 'FEEDBACK_REPORTED', feedback.recipient.fullName, note)
   await notify(await hrStaffIds([feedback.recipientId]), {

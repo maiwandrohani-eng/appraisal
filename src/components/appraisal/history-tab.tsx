@@ -19,6 +19,7 @@ import {
   type EmployeeDTO,
 } from './shared'
 import { tr, trPeriod, localizedRecord } from '@/lib/i18n'
+import { RichText } from '@/components/ui/rich-text'
 
 type CompletedAppraisal = {
   id: string
@@ -230,13 +231,13 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
                       {a.employeeSummary && (
                         <div className="rounded-lg border p-3">
                           <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Employee summary comment')}</p>
-                          <p>{a.employeeSummary}</p>
+                          <RichText value={a.employeeSummary} />
                         </div>
                       )}
                       {a.managerSummary && (
                         <div className="rounded-lg border p-3">
                           <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Manager summary comment')}</p>
-                          <p>{a.managerSummary}</p>
+                          <RichText value={a.managerSummary} />
                         </div>
                       )}
                     </div>
@@ -247,13 +248,15 @@ export function HistoryTab({ me, refreshKey }: { me: EmployeeDTO | null; refresh
                         <h4 className="text-sm font-semibold">{tr('Discussion & development')}</h4>
                         <CloseoutSteps a={a} />
                       </div>
-                      {a.discussionNotes && <p className="text-sm">{a.discussionNotes}</p>}
+                      {a.discussionNotes && <RichText value={a.discussionNotes} className="text-sm" />}
                       {a.discussionHeldAt && <DevPlanTable plan={a.developmentPlan} />}
                       {a.employeeAcknowledgedAt && (
-                        <p className="text-sm text-muted-foreground">
-                          {tr('Your response:')} <span className="font-medium text-foreground">{RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—'}</span>
-                          {a.employeeFinalComment ? ` — “${a.employeeFinalComment}”` : ''}
-                        </p>
+                        <div className="space-y-1 text-sm text-muted-foreground">
+                          <p>
+                            {tr('Your response:')} <span className="font-medium text-foreground">{RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—'}</span>
+                          </p>
+                          {a.employeeFinalComment && <RichText value={a.employeeFinalComment} className="border-s-2 ps-3" />}
+                        </div>
                       )}
                     </div>
 

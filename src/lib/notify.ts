@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { isRichHtml, plainSnippet } from '@/lib/rich-text'
 
 export type NotifyKind =
   | 'REVIEW_ASSIGNED'
@@ -27,6 +28,9 @@ const APP_URL = process.env.APP_URL ?? 'http://localhost:3000'
 export async function notify(employeeIds: string | null | undefined | (string | null | undefined)[], input: NotifyInput) {
   const ids = [...new Set((Array.isArray(employeeIds) ? employeeIds : [employeeIds]).filter(Boolean) as string[])]
   if (ids.length === 0) return
+  // Formatted text (goal descriptions, comments…) is flattened to one plain line.
+  if (isRichHtml(input.title)) input = { ...input, title: plainSnippet(input.title, 300) }
+  if (isRichHtml(input.body)) input = { ...input, body: plainSnippet(input.body, 2000) }
   const people = await db.employee.findMany({ where: { id: { in: ids }, active: true }, select: { id: true, email: true } })
   for (const p of people) {
     const key = input.dedupeKey ? `${input.dedupeKey}:${p.id}` : null

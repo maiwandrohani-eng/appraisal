@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
+import { RichText } from '@/components/ui/rich-text'
+import { plainLength } from '@/lib/rich-text'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
 import { FORM_SECTIONS, GOAL_STATUS_LABELS, GOAL_OPTIONS, averageRatings, goalOptionLabel } from '@/lib/constants'
@@ -491,10 +493,11 @@ export function SelfAssessment({
                           <Lock className="h-3 w-3" /> {tr('Approved')}{goalPlan?.decidedByName ? ` by ${goalPlan.decidedByName}` : ''}
                         </span>
                       </div>
-                      <p className="text-sm">{g.description}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">{tr('Measured by:')}</span> {g.measurement}
-                      </p>
+                      <RichText value={g.description} className="text-sm" />
+                      <div className="mt-2 text-xs text-muted-foreground">
+                        <p className="font-medium text-foreground">{tr('Measured by:')}</p>
+                        <RichText value={g.measurement} />
+                      </div>
                       <div className="mt-3 space-y-1.5">
                         <Label className="text-xs">{tr('Self-assessment of this goal *')}</Label>
                         <div className="flex flex-wrap gap-1.5">
@@ -524,21 +527,23 @@ export function SelfAssessment({
               <div className="grid gap-4 rounded-xl border bg-muted/20 p-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="careerGoals">{tr('Career goals (optional)')}</Label>
-                  <Textarea
+                  <RichTextEditor
                     id="careerGoals"
                     rows={2}
                     value={careerGoals}
-                    onChange={(e) => setCareerGoals(e.target.value)}
+                    onChange={setCareerGoals}
+                    className="bg-background"
                     placeholder={tr('Where would you like to grow in the next 1–2 years?')}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="developmentNeeds">{tr('Development needs (optional)')}</Label>
-                  <Textarea
+                  <RichTextEditor
                     id="developmentNeeds"
                     rows={2}
                     value={developmentNeeds}
-                    onChange={(e) => setDevelopmentNeeds(e.target.value)}
+                    onChange={setDevelopmentNeeds}
+                    className="bg-background"
                     placeholder={tr('Skills, training or support that would help you.')}
                   />
                 </div>
@@ -548,10 +553,11 @@ export function SelfAssessment({
               </div>
               <div className="space-y-2 rounded-xl border bg-muted/20 p-4">
                 <Label htmlFor="employeeSummary">{tr('Employee summary comment')}</Label>
-                <Textarea
+                <RichTextEditor
                   id="employeeSummary"
                   value={employeeSummary}
-                  onChange={(e) => setEmployeeSummary(e.target.value)}
+                  onChange={setEmployeeSummary}
+                  className="bg-background"
                   rows={3}
                   placeholder={tr('Summarize your performance this period for the reviewers and HR.')}
                 />
@@ -593,10 +599,10 @@ export function SelfAssessment({
                 <GoalsTable goals={goals} />
               </div>
 
-              {employeeSummary.trim().length > 0 && (
+              {plainLength(employeeSummary) > 0 && (
                 <div className="rounded-lg border p-3 text-sm">
                   <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Employee summary comment')}</p>
-                  <p>{employeeSummary}</p>
+                  <RichText value={employeeSummary} />
                 </div>
               )}
 
@@ -727,7 +733,7 @@ function SubmittedView({ appraisal, onChanged }: { appraisal: AppraisalState; on
               {appraisal.managerSummary && (
                 <div className="rounded-lg border p-3 text-sm">
                   <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Manager summary comment')}</p>
-                  <p>{appraisal.managerSummary}</p>
+                  <RichText value={appraisal.managerSummary} />
                 </div>
               )}
             </div>
@@ -793,7 +799,7 @@ function CloseoutCard({ appraisal: a, onChanged }: { appraisal: AppraisalState; 
           <>
             <div className="rounded-lg border p-3 text-sm">
               <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Discussion summary — {discussionHeldAt}', { discussionHeldAt: formatDate(a.discussionHeldAt) })}</p>
-              <p>{a.discussionNotes}</p>
+              <RichText value={a.discussionNotes} />
             </div>
             <div>
               <p className="mb-1.5 text-xs font-semibold uppercase text-muted-foreground">{tr('Agreed development plan')}</p>
@@ -811,30 +817,33 @@ function CloseoutCard({ appraisal: a, onChanged }: { appraisal: AppraisalState; 
                 </Button>
               ))}
             </div>
-            <Textarea
+            <RichTextEditor
               rows={2}
               value={comment}
-              onChange={(e) => setComment(e.target.value)}
+              onChange={setComment}
+              className="bg-background"
               placeholder={response && response !== 'AGREE' ? tr('Explain what you disagree with (required) — HR will see this.') : tr('Your comments (optional)')}
             />
             <p className="text-xs text-muted-foreground">
               {tr('Acknowledging confirms the appraisal was discussed with you; it does not mean you agree. Disagreements are sent to HR.')}
             </p>
             <div className="flex justify-end">
-              <Button disabled={busy || !response || (response !== 'AGREE' && !comment.trim())} onClick={acknowledge}>
+              <Button disabled={busy || !response || (response !== 'AGREE' && plainLength(comment) === 0)} onClick={acknowledge}>
                 {tr('Acknowledge')}
               </Button>
             </div>
           </div>
         )}
         {a.employeeAcknowledgedAt && (
-          <p className="text-sm">
-            {tr('You responded:')} <span className="font-semibold">{RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—'}</span>
-            {a.employeeFinalComment ? ` — “${a.employeeFinalComment}”` : ''}
-            {a.nextLevelApprovedAt
-              ? tr(' · Signed off by {nextLevelApproverName} on {nextLevelApprovedAt}.', { nextLevelApproverName: a.nextLevelApproverName, nextLevelApprovedAt: formatDate(a.nextLevelApprovedAt) })
-              : tr(' · Waiting for the next-level sign-off.')}
-          </p>
+          <div className="space-y-1 text-sm">
+            <p>
+              {tr('You responded:')} <span className="font-semibold">{RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—'}</span>
+              {a.nextLevelApprovedAt
+                ? tr(' · Signed off by {nextLevelApproverName} on {nextLevelApprovedAt}.', { nextLevelApproverName: a.nextLevelApproverName, nextLevelApprovedAt: formatDate(a.nextLevelApprovedAt) })
+                : tr(' · Waiting for the next-level sign-off.')}
+            </p>
+            {a.employeeFinalComment && <RichText value={a.employeeFinalComment} className="border-s-2 ps-3 text-muted-foreground" />}
+          </div>
         )}
       </CardContent>
     </Card>

@@ -8,6 +8,9 @@ import { HelpCircle } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ITEM_HELP, SECTION_HELP, type Help } from '@/lib/form-help'
 import { tr } from '@/lib/i18n'
+import { RichText } from '@/components/ui/rich-text'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
+import { plainLength } from '@/lib/rich-text'
 
 // ============================================================
 // Shared types used across the appraisal views
@@ -323,12 +326,12 @@ export function SectionEditor({
       </div>
       <div className="border-t bg-muted/20 px-4 py-3">
         <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr('Your comments')}</label>
-        <textarea
+        <RichTextEditor
           value={comments[sectionKey] ?? ''}
-          onChange={(e) => onComment(sectionKey, e.target.value)}
+          onChange={(v) => onComment(sectionKey, v)}
           rows={2}
           placeholder={tr('Comments on {toLowerCase} (optional)', { toLowerCase: section.title.toLowerCase() })}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
+          className="bg-background"
         />
       </div>
     </div>
@@ -378,8 +381,8 @@ export function SectionReadOnly({
           )
         })}
       </div>
-      {comment != null && comment.trim().length > 0 && (
-        <p className="border-t bg-muted/20 px-4 py-2.5 text-sm italic text-muted-foreground">“{comment}”</p>
+      {plainLength(comment) > 0 && (
+        <RichText value={comment} className="border-t bg-muted/20 px-4 py-2.5 text-sm text-muted-foreground" />
       )}
     </div>
   )
@@ -503,15 +506,16 @@ export function TimeSpentControl({ value, onChange }: { value: string | null; on
 // Compact list of section comments from one reviewer.
 export function SectionCommentList({ comments, who }: { comments: SectionComments; who?: string }) {
   const entries = FORM_SECTIONS.map((s) => ({ section: s.title, comment: comments[s.key] })).filter(
-    (e) => e.comment && e.comment.trim().length > 0
+    (e) => plainLength(e.comment) > 0
   )
   if (entries.length === 0) return <p className="text-sm text-muted-foreground">{who ? tr('{who} left no comments.', { who: who }) : tr('No comments provided.')}</p>
   return (
     <div className="grid gap-1.5">
       {entries.map((e) => (
-        <p key={e.section} className="text-sm">
-          <span className="font-medium">{e.section}:</span> <span className="text-muted-foreground">{e.comment}</span>
-        </p>
+        <div key={e.section} className="text-sm">
+          <p className="font-medium">{e.section}:</p>
+          <RichText value={e.comment} className="text-muted-foreground" />
+        </div>
       ))}
     </div>
   )
@@ -536,11 +540,15 @@ export function GoalsTable({ goals, showManager = false }: { goals: Goal[]; show
         <tbody className="divide-y">
           {goals.map((g, i) => (
             <tr key={g.id ?? i}>
-              <td className="px-3 py-2.5">
-                <span className="me-1.5 font-semibold text-muted-foreground">{i + 1}.</span>
-                {g.description}
+              <td className="px-3 py-2.5 align-top">
+                <div className="flex gap-1.5">
+                  <span className="font-semibold text-muted-foreground">{i + 1}.</span>
+                  <RichText value={g.description} className="min-w-0 flex-1" />
+                </div>
               </td>
-              <td className="px-3 py-2.5 text-muted-foreground">{g.measurement}</td>
+              <td className="px-3 py-2.5 align-top text-muted-foreground">
+                <RichText value={g.measurement} />
+              </td>
               <td className="px-3 py-2.5 text-center">
                 <GoalOptionBadge value={g.selfRating ?? null} />
               </td>

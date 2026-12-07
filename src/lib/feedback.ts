@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { plainLength } from '@/lib/rich-text'
 import { getCeo } from '@/lib/settings'
 import { hrStaffIds, notify } from '@/lib/notify'
 
@@ -26,8 +27,9 @@ export async function resolveCopies(recipientId: string, authorId: string, flags
 
 export function validateBody(raw: unknown): { ok: true; body: string } | { ok: false; error: string } {
   const body = String(raw ?? '').trim()
-  if (body.length < FEEDBACK_MIN) return { ok: false, error: `Please write at least ${FEEDBACK_MIN} characters.` }
-  if (body.length > FEEDBACK_MAX) return { ok: false, error: `Please keep it under ${FEEDBACK_MAX} characters.` }
+  const visible = plainLength(body)
+  if (visible < FEEDBACK_MIN) return { ok: false, error: `Please write at least ${FEEDBACK_MIN} characters.` }
+  if (visible > FEEDBACK_MAX || body.length > FEEDBACK_MAX * 4) return { ok: false, error: `Please keep it under ${FEEDBACK_MAX} characters.` }
   return { ok: true, body }
 }
 

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { plainSnippet } from '@/lib/rich-text'
 import { db } from '@/lib/db'
 import { parsePlannedGoals } from '@/lib/cycles'
 import { notify } from '@/lib/notify'
@@ -39,7 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   await notify(role === 'EMPLOYEE' ? plan.employee.supervisorId : plan.employeeId, {
     kind: 'GOALS_DECIDED',
     title: role === 'EMPLOYEE' ? `${me?.fullName} posted a goal check-in` : `Your supervisor added a goal check-in`,
-    body: `${label} progress update${comment ? `: “${comment.slice(0, 140)}”` : '.'}`,
+    body: `${label} progress update${comment ? `: “${plainSnippet(comment, 140)}”` : '.'}`,
     tab: 'goals',
     email: false,
   })

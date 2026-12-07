@@ -7,7 +7,9 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Textarea } from '@/components/ui/textarea'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
+import { RichText } from '@/components/ui/rich-text'
+import { plainLength } from '@/lib/rich-text'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
 import { cn } from '@/lib/utils'
@@ -169,11 +171,14 @@ export function FeedbackTab({ me, directory, refreshKey }: { me: EmployeeDTO; di
                 t.sender ? (
                   <div className="space-y-1.5">
                   {t.reportedAt && (
-                    <p className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">
-                      <Flag className="h-4 w-4 shrink-0" />
-                      {tr('Reported as inappropriate by {fullName} on {reportedAt}', { fullName: t.recipient.fullName, reportedAt: formatDate(t.reportedAt) })}
-                      {t.reportNote ? ` — “${t.reportNote}”` : ''}{tr('. The whole conversation is shown.')}
-                    </p>
+                    <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">
+                      <p className="flex items-center gap-1.5">
+                        <Flag className="h-4 w-4 shrink-0" />
+                        {tr('Reported as inappropriate by {fullName} on {reportedAt}', { fullName: t.recipient.fullName, reportedAt: formatDate(t.reportedAt) })}
+                        {tr('. The whole conversation is shown.')}
+                      </p>
+                      {t.reportNote && <RichText value={t.reportNote} className="mt-1 border-s-2 border-red-300 ps-2" />}
+                    </div>
                   )}
                   <p className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                     <ShieldAlert className="h-4 w-4 shrink-0" />
@@ -248,11 +253,11 @@ function GiveFeedback({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="fb-body">{tr('Your feedback *')}</Label>
-          <Textarea
+          <RichTextEditor
             id="fb-body"
             rows={4}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={setBody}
             placeholder={tr('Be specific and respectful: what happened, the impact, and what you\'d appreciate or suggest.')}
           />
         </div>
@@ -270,7 +275,7 @@ function GiveFeedback({
             <EyeOff className="h-3.5 w-3.5 shrink-0" />
             {tr('Your name is never shown to the person, their supervisor or the CEO. HR sees who wrote it only when you copy HR, to handle misuse.')}
           </p>
-          <Button disabled={busy || !recipient || body.trim().length < 10} onClick={send}>
+          <Button disabled={busy || !recipient || plainLength(body) < 10} onClick={send}>
             <Send className="me-1.5 h-4 w-4" /> {tr('Send anonymously')}
           </Button>
         </div>
@@ -392,7 +397,7 @@ function ThreadCard({
                   <span className="text-sm font-semibold">{label}</span>
                   <span className="text-xs text-muted-foreground">{formatDate(m.createdAt)}</span>
                 </div>
-                <p className="whitespace-pre-wrap text-sm">{m.body}</p>
+                <RichText value={m.body} className="text-sm" />
                 {copied.length > 0 && <p className="mt-1.5 text-xs text-muted-foreground">{tr('Copied: {copied}', { copied: copied.join(', ') })}</p>}
               </li>
             )
@@ -401,7 +406,7 @@ function ThreadCard({
         {reply &&
           (replying ? (
             <div className="space-y-2 rounded-lg bg-muted/40 p-3">
-              <Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder={tr('Write your reply…')} />
+              <RichTextEditor rows={3} value={body} onChange={setBody} className="bg-background" placeholder={tr('Write your reply…')} />
               <CopyOptions copies={copies} onChange={setCopies} supervisorName={reply.supervisorName} ceo={reply.ceo} whose={tr('Supervisor')} />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">{reply.hint}</p>
@@ -409,7 +414,7 @@ function ThreadCard({
                   <Button size="sm" variant="ghost" onClick={() => setReplying(false)} disabled={busy}>
                     {tr('Cancel')}
                   </Button>
-                  <Button size="sm" onClick={send} disabled={busy || body.trim().length < 10}>
+                  <Button size="sm" onClick={send} disabled={busy || plainLength(body) < 10}>
                     <Send className="me-1.5 h-3.5 w-3.5" /> {tr('Send reply')}
                   </Button>
                 </div>
@@ -460,7 +465,7 @@ function ReportButton({ threadId, onDone }: { threadId: string; onDone: () => vo
       <p className="text-xs text-amber-900">
         {tr('Report this feedback if it is abusive, discriminatory or otherwise inappropriate. HR will see the conversation and who sent it.')}
       </p>
-      <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('What is the problem? (optional)')} />
+      <RichTextEditor rows={2} value={note} onChange={setNote} className="bg-background" placeholder={tr('What is the problem? (optional)')} />
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
           {tr('Cancel')}

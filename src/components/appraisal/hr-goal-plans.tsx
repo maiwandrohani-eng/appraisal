@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, ListChecks, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Textarea } from '@/components/ui/textarea'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
+import { RichText } from '@/components/ui/rich-text'
+import { plainLength } from '@/lib/rich-text'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
 import type { PlannedGoal } from '@/lib/constants'
@@ -141,17 +143,21 @@ function PlanRow({ row: r, onDone }: { row: Row; onDone: () => void }) {
       </div>
       {open && r.plan && (
         <div className="space-y-2 rounded-lg bg-muted/40 p-3">
-          <ol className="space-y-1.5 text-sm">
+          <ol className="space-y-2 text-sm">
             {r.plan.goals.map((g, i) => (
-              <li key={g.id}>
-                <span className="font-semibold">{tr('Goal {x}.', { x: i + 1 })}</span> {g.description}{' '}
-                <span className="text-xs text-muted-foreground">{tr('— measured by: {measurement}', { measurement: g.measurement })}</span>
+              <li key={g.id} className="rounded-lg border bg-card p-2.5">
+                <p className="font-semibold">{tr('Goal {x}.', { x: i + 1 })}</p>
+                <RichText value={g.description} />
+                <div className="mt-1.5 text-xs text-muted-foreground">
+                  <p className="font-medium text-foreground">{tr('Measured by:')}</p>
+                  <RichText value={g.measurement} />
+                </div>
               </li>
             ))}
           </ol>
-          <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tr('Comment (required when returning)')} />
+          <RichTextEditor rows={2} value={comment} onChange={setComment} className="bg-background" placeholder={tr('Comment (required when returning)')} />
           <div className="flex justify-end gap-2">
-            <Button size="sm" variant="outline" disabled={busy || !comment.trim()} onClick={() => decide('return')}>
+            <Button size="sm" variant="outline" disabled={busy || plainLength(comment) === 0} onClick={() => decide('return')}>
               <Undo2 className="me-1.5 h-3.5 w-3.5" /> {tr('Return')}
             </Button>
             <Button size="sm" disabled={busy} onClick={() => decide('approve')} className={cn()}>

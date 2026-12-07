@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const evidenceUrl = body.evidenceUrl === undefined ? a.evidenceUrl : String(body.evidenceUrl ?? '').trim() || null
   if (evidenceUrl && !isSafeUrl(evidenceUrl))
     return NextResponse.json({ error: 'The evidence link must start with http:// or https://' }, { status: 400 })
-  const note = body.note === undefined ? a.employeeNote : String(body.note ?? '').trim().slice(0, 2000) || null
+  const note = body.note === undefined ? a.employeeNote : String(body.note ?? '').trim().slice(0, 8000) || null
 
   const now = new Date()
   await db.developmentAssignment.update({

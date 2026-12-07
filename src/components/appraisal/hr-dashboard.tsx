@@ -42,6 +42,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { PersonPicker } from './person-picker'
 import { tr, trPeriod } from '@/lib/i18n'
+import { RichText } from '@/components/ui/rich-text'
 
 type HRReview = {
   id: string
@@ -489,23 +490,28 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
               </div>
               {(row.careerGoals || row.developmentNeeds) && (
                 <div className="grid gap-2 text-sm sm:grid-cols-2">
-                  <p><span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Career goals')}</span>{row.careerGoals || '—'}</p>
-                  <p><span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Development needs')}</span>{row.developmentNeeds || '—'}</p>
+                  <div><span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Career goals')}</span>{row.careerGoals ? <RichText value={row.careerGoals} /> : '—'}</div>
+                  <div><span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Development needs')}</span>{row.developmentNeeds ? <RichText value={row.developmentNeeds} /> : '—'}</div>
                 </div>
               )}
-              {row.discussionNotes && <p className="text-sm"><span className="font-semibold">{tr('Discussion:')} </span>{row.discussionNotes}</p>}
+              {row.discussionNotes && (
+                <div className="text-sm">
+                  <p className="font-semibold">{tr('Discussion:')}</p>
+                  <RichText value={row.discussionNotes} />
+                </div>
+              )}
               {row.discussionHeldAt && <DevPlanTable plan={row.developmentPlan} />}
               {row.employeeAcknowledgedAt && (
-                <p className={cn('rounded-lg p-2 text-sm', row.employeeResponse !== 'AGREE' && 'bg-amber-50 text-amber-900')}>
-                  <span className="font-semibold">{tr('Employee: {x}', { x: RESPONSE_LABEL[row.employeeResponse ?? ''] ?? '—' })}</span>
-                  {row.employeeFinalComment ? ` — “${row.employeeFinalComment}”` : ''}
-                </p>
+                <div className={cn('rounded-lg p-2 text-sm', row.employeeResponse !== 'AGREE' && 'bg-amber-50 text-amber-900')}>
+                  <p className="font-semibold">{tr('Employee: {x}', { x: RESPONSE_LABEL[row.employeeResponse ?? ''] ?? '—' })}</p>
+                  {row.employeeFinalComment && <RichText value={row.employeeFinalComment} className="mt-1" />}
+                </div>
               )}
               {row.nextLevelApprovedAt && (
-                <p className="text-sm text-muted-foreground">
-                  {tr('Signed off by {nextLevelApproverName} on {nextLevelApprovedAt}', { nextLevelApproverName: row.nextLevelApproverName, nextLevelApprovedAt: formatDate(row.nextLevelApprovedAt) })}
-                  {row.nextLevelComment ? ` — “${row.nextLevelComment}”` : ''}
-                </p>
+                <div className="space-y-1 text-sm text-muted-foreground">
+                  <p>{tr('Signed off by {nextLevelApproverName} on {nextLevelApprovedAt}', { nextLevelApproverName: row.nextLevelApproverName, nextLevelApprovedAt: formatDate(row.nextLevelApprovedAt) })}</p>
+                  {row.nextLevelComment && <RichText value={row.nextLevelComment} className="border-s-2 ps-3" />}
+                </div>
               )}
             </div>
           )}
@@ -516,7 +522,7 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
             <SectionComparison
               perspectives={[
                 { label: tr('Self'), ratings: row.selfRatings },
-                { label: `Supervisor${sup ? '' : ' —'}`, ratings: sup?.ratings ?? null },
+                { label: `${tr('Supervisor')}${sup ? '' : ' —'}`, ratings: sup?.ratings ?? null },
                 { label: tr('Colleague'), ratings: peer?.ratings ?? null },
                 { label: tr('Upward'), ratings: up?.ratings ?? null },
               ]}
@@ -543,13 +549,13 @@ function HRDetail({ row, maxRaise, onChanged }: { row: HRRow; maxRaise: number; 
             {row.employeeSummary && (
               <div className="rounded-lg border p-3 text-sm">
                 <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Employee summary comment')}</p>
-                <p>{row.employeeSummary}</p>
+                <RichText value={row.employeeSummary} />
               </div>
             )}
             {row.managerSummary && (
               <div className="rounded-lg border p-3 text-sm">
                 <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Manager summary comment')}</p>
-                <p>{row.managerSummary}</p>
+                <RichText value={row.managerSummary} />
               </div>
             )}
           </div>

@@ -210,3 +210,50 @@
     margin: 16mm 14mm;
   }
 }
+
+/* Formatted free text (RichTextEditor / RichText) */
+.rich-text {
+  overflow-wrap: anywhere;
+}
+.rich-text p,
+.rich-text li {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+.rich-text p + p,
+.rich-text p + ul,
+.rich-text p + ol,
+.rich-text ul + p,
+.rich-text ol + p {
+  margin-top: 0.35em;
+}
+.rich-text ul,
+.rich-text ol {
+  padding-inline-start: 1.4em;
+}
+.rich-text ul {
+  list-style: disc;
+}
+.rich-text ol {
+  list-style: decimal;
+}
+.rich-text ul ul {
+  list-style: circle;
+}
+.rich-text ol ol {
+  list-style: lower-alpha;
+}
+.rich-text li + li {
+  margin-top: 0.1em;
+}
+.rich-text strong {
+  font-weight: 600;
+}
+.rich-text u {
+  text-decoration: underline;
+}
+/* Inline variant: flows after a label on the same line. */
+.rich-text-inline,
+.rich-text-inline > p:first-child {
+  display: inline;
+}

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { plainLength } from '@/lib/rich-text'
 import { db } from '@/lib/db'
 import { audit } from '@/lib/audit'
 import { hrStaffIds, notify } from '@/lib/notify'
@@ -100,7 +101,7 @@ export async function POST(request: Request) {
     if (a.employee.supervisorId !== meId) return forbidden('Only the employee’s supervisor records the discussion.')
     if (a.discussionHeldAt) return NextResponse.json({ error: 'The discussion is already recorded.' }, { status: 409 })
     const notes = String(body.notes ?? '').trim()
-    if (notes.length < 10) return NextResponse.json({ error: 'Please summarize the discussion (at least 10 characters).' }, { status: 400 })
+    if (plainLength(notes) < 10) return NextResponse.json({ error: 'Please summarize the discussion (at least 10 characters).' }, { status: 400 })
     const plan: DevAction[] = (Array.isArray(body.developmentPlan) ? body.developmentPlan : [])
       .map((d: Record<string, unknown>) => ({
         area: String(d?.area ?? '').trim(),

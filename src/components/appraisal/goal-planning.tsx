@@ -1,17 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, Lock, Plus, Send, Target, Trash2, Undo2, Users } from 'lucide-react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { CheckCircle2, Lock, Pencil, Plus, Send, Target, Trash2, Undo2, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
+import { RichText } from '@/components/ui/rich-text'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
 import type { PlannedGoal } from '@/lib/constants'
 import { CycleBadge, EmptyState, GoalPlanBadge, Initials, type CycleDTO, type EmployeeDTO } from './shared'
 import { tr, trPeriod, localizedMap } from '@/lib/i18n'
+import { plainLength, plainSnippet } from '@/lib/rich-text'
 
 type Plan = {
   id: string
@@ -123,20 +124,31 @@ export function GoalPlanning({
   )
 }
 
-function GoalList({ goals }: { goals: PlannedGoal[] }) {
+function GoalList({ goals, renderGoal }: { goals: PlannedGoal[]; renderGoal?: (g: PlannedGoal, i: number) => ReactNode }) {
   return (
     <ol className="space-y-2">
       {goals.map((g, i) => (
         <li key={g.id} className="rounded-lg border p-3 text-sm">
-          <p>
-            <span className="font-semibold">{tr('Goal {x}.', { x: i + 1 })}</span> {g.description}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">{tr('Measured by:')}</span> {g.measurement}
-          </p>
+          {renderGoal?.(g, i) ?? <GoalBody goal={g} index={i} />}
         </li>
       ))}
     </ol>
+  )
+}
+
+function GoalBody({ goal, index, actions }: { goal: PlannedGoal; index: number; actions?: ReactNode }) {
+  return (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <p className="font-semibold">{tr('Goal {x}.', { x: index + 1 })}</p>
+        {actions && <div className="-mt-1 -me-1 flex shrink-0 gap-1">{actions}</div>}
+      </div>
+      <RichText value={goal.description} className="mt-0.5" />
+      <div className="mt-2 text-xs text-muted-foreground">
+        <p className="font-medium text-foreground">{tr('Measured by:')}</p>
+        <RichText value={goal.measurement} />
+      </div>
+    </>
   )
 }
 
@@ -151,7 +163,7 @@ function MyPlanCard({ entry, onChanged }: { entry: MineEntry; onChanged: () => v
     : [blankGoal()])
   const [busy, setBusy] = useState(false)
 
-  const valid = goals.length > 0 && goals.every((g) => g.description.trim().length >= 10 && g.measurement.trim().length >= 5)
+  const valid = goals.length > 0 && goals.every((g) => plainLength(g.description) >= 10 && plainLength(g.measurement) >= 5)
 
   async function save(submit: boolean) {
     setBusy(true)
@@ -182,7 +194,7 @@ function MyPlanCard({ entry, onChanged }: { entry: MineEntry; onChanged: () => v
         {plan?.status === 'RETURNED' && plan.supervisorComment && (
           <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
             <p className="font-semibold">{tr('Returned by')} {plan.decidedByName ?? tr('your supervisor')} {tr('on {decidedAt}', { decidedAt: formatDate(plan.decidedAt) })}</p>
-            <p className="mt-0.5">{plan.supervisorComment}</p>
+            <RichText value={plan.supervisorComment} className="mt-0.5" />
           </div>
         )}
 
@@ -192,7 +204,12 @@ function MyPlanCard({ entry, onChanged }: { entry: MineEntry; onChanged: () => v
               <Lock className="h-4 w-4" />
               {tr('Approved by')} {plan.decidedByName ?? tr('your supervisor')} {tr('on {decidedAt} — locked. These goals are assessed in your {shortLabel} appraisal.', { decidedAt: formatDate(plan.decidedAt), shortLabel: shortLabel(cycle) })}
             </p>
-            {plan.supervisorComment && <p className="text-sm text-muted-foreground">{tr('Supervisor note: {supervisorComment}', { supervisorComment: plan.supervisorComment })}</p>}
+            {plan.supervisorComment && (
+              <div className="text-sm text-muted-foreground">
+                <p className="font-medium text-foreground">{tr('Supervisor note:')}</p>
+                <RichText value={plan.supervisorComment} />
+              </div>
+            )}
             <GoalList goals={plan.goals} />
             <CheckIns plan={plan} canPost={cycle.status !== 'CLOSED' && !locked} role="EMPLOYEE" onChanged={onChanged} />
           </>
@@ -236,18 +253,19 @@ function MyPlanCard({ entry, onChanged }: { entry: MineEntry; onChanged: () => v
                   <div className="grid gap-3">
                     <div className="space-y-1.5">
                       <Label className="text-xs">{tr('Description of goal *')}</Label>
-                      <Textarea
+                      <RichTextEditor
                         value={g.description}
-                        onChange={(e) => setGoals((gs) => gs.map((x) => (x.id === g.id ? { ...x, description: e.target.value } : x)))}
-                        rows={2}
+                        onChange={(v) => setGoals((gs) => gs.map((x) => (x.id === g.id ? { ...x, description: v } : x)))}
+                        rows={3}
                         placeholder={tr('The results you plan to achieve and how they link to organizational priorities')}
                       />
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-xs">{tr('Criteria for measurement *')}</Label>
-                      <Input
+                      <RichTextEditor
                         value={g.measurement}
-                        onChange={(e) => setGoals((gs) => gs.map((x) => (x.id === g.id ? { ...x, measurement: e.target.value } : x)))}
+                        rows={2}
+                        onChange={(v) => setGoals((gs) => gs.map((x) => (x.id === g.id ? { ...x, measurement: v } : x)))}
                         placeholder={tr('Deadlines, financial results, project deliverables…')}
                       />
                     </div>
@@ -289,20 +307,25 @@ function TeamPlanCard({ entry, onChanged }: { entry: TeamEntry; onChanged: () =>
   const [comment, setComment] = useState('')
   const [description, setDescription] = useState('')
   const [measurement, setMeasurement] = useState('')
+  const [editing, setEditing] = useState<{ id: string; description: string; measurement: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const awaiting = plan?.status === 'SUBMITTED'
   const canAdd = plan?.status !== 'APPROVED' && (entry.appraisalStatus == null || entry.appraisalStatus === 'DRAFT')
   const canDirectApprove = plan?.status === 'DRAFT' && !entry.hasPrivateDraftGoals && plan.goals.length > 0 && plan.goals.every((goal) => goal.addedBy === 'SUPERVISOR')
 
-  async function editGoal(action: 'add' | 'remove', goalId?: string) {
+  async function editGoal(action: 'add' | 'remove' | 'edit', goalId?: string) {
     setBusy(true)
     try {
+      const fields = action === 'edit' && editing ? { description: editing.description, measurement: editing.measurement } : { description, measurement }
       await api('/api/goal-plans/team', { method: 'POST', body: JSON.stringify({
-        employeeId: employee.id, cycleId: cycle.id, action, description, measurement, goalId,
+        employeeId: employee.id, cycleId: cycle.id, action, goalId, ...fields,
       }) })
-      toast({ title: action === 'add' ? tr('Goal added to {fullName}\'s plan', { fullName: employee.fullName }) : tr('Goal removed') })
-      setDescription('')
-      setMeasurement('')
+      toast({ title: action === 'add' ? tr('Goal added to {fullName}\'s plan', { fullName: employee.fullName }) : action === 'edit' ? tr('Goal updated') : tr('Goal removed') })
+      if (action === 'edit') setEditing(null)
+      else if (action === 'add') {
+        setDescription('')
+        setMeasurement('')
+      }
       onChanged()
     } catch (err) {
       toast({ title: tr('Could not update the goal plan'), description: (err as Error).message, variant: 'destructive' })
@@ -343,23 +366,74 @@ function TeamPlanCard({ entry, onChanged }: { entry: TeamEntry; onChanged: () =>
 
         {plan && plan.goals.length > 0 && (
           <div className="space-y-2">
-            <GoalList goals={plan.goals} />
-            {canAdd && plan.goals.filter((goal) => goal.addedBy === 'SUPERVISOR').map((goal) => (
-              <div key={goal.id} className="flex justify-end">
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => editGoal('remove', goal.id)}>
-                  <Trash2 className="me-1 h-3.5 w-3.5" /> {tr('Remove supervisor goal')}
-                </Button>
-              </div>
-            ))}
+            <GoalList
+              goals={plan.goals}
+              renderGoal={(goal, i) => {
+                const mine = canAdd && goal.addedBy === 'SUPERVISOR'
+                if (mine && editing?.id === goal.id) {
+                  return (
+                    <div className="space-y-2">
+                      <p className="font-semibold">{tr('Goal {x}.', { x: i + 1 })}</p>
+                      <Label className="text-xs">{tr('Description of goal *')}</Label>
+                      <RichTextEditor value={editing.description} onChange={(v) => setEditing((e) => (e ? { ...e, description: v } : e))} rows={3} />
+                      <Label className="text-xs">{tr('Criteria for measurement *')}</Label>
+                      <RichTextEditor value={editing.measurement} onChange={(v) => setEditing((e) => (e ? { ...e, measurement: v } : e))} rows={2} />
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(null)}>
+                          {tr('Cancel')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={busy || plainLength(editing.description) < 10 || plainLength(editing.measurement) < 5}
+                          onClick={() => editGoal('edit', goal.id)}
+                        >
+                          {tr('Save changes')}
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                }
+                return (
+                  <GoalBody
+                    goal={goal}
+                    index={i}
+                    actions={
+                      mine ? (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-muted-foreground"
+                            disabled={busy || editing != null}
+                            onClick={() => setEditing({ id: goal.id, description: goal.description, measurement: goal.measurement })}
+                          >
+                            <Pencil className="me-1 h-3.5 w-3.5" /> {tr('Edit')}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-muted-foreground hover:text-destructive"
+                            disabled={busy || editing != null}
+                            onClick={() => editGoal('remove', goal.id)}
+                          >
+                            <Trash2 className="me-1 h-3.5 w-3.5" /> {tr('Remove')}
+                          </Button>
+                        </>
+                      ) : undefined
+                    }
+                  />
+                )
+              }}
+            />
           </div>
         )}
         {canAdd && (
           <div className="space-y-2 rounded-lg border border-dashed p-3">
             <p className="text-sm font-semibold">{tr('Add a goal for {fullName}', { fullName: employee.fullName })}</p>
-            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder={tr('Goal description (at least 10 characters)')} />
-            <Input value={measurement} onChange={(e) => setMeasurement(e.target.value)} placeholder={tr('How it will be measured (at least 5 characters)')} />
+            <RichTextEditor value={description} onChange={setDescription} rows={3} placeholder={tr('Goal description (at least 10 characters)')} />
+            <RichTextEditor value={measurement} onChange={setMeasurement} rows={2} placeholder={tr('How it will be measured (at least 5 characters)')} />
             <div className="flex justify-end">
-              <Button size="sm" variant="outline" disabled={busy || description.trim().length < 10 || measurement.trim().length < 5 || (plan?.goals.length ?? 0) >= 10} onClick={() => editGoal('add')}>
+              <Button size="sm" variant="outline" disabled={busy || plainLength(description) < 10 || plainLength(measurement) < 5 || (plan?.goals.length ?? 0) >= 10} onClick={() => editGoal('add')}>
                 <Plus className="me-1 h-4 w-4" /> {tr('Add goal')}
               </Button>
             </div>
@@ -367,7 +441,10 @@ function TeamPlanCard({ entry, onChanged }: { entry: TeamEntry; onChanged: () =>
         )}
         {plan?.status === 'APPROVED' && <CheckIns plan={plan} canPost={cycle.status !== 'CLOSED'} role="SUPERVISOR" onChanged={onChanged} />}
         {plan?.status === 'RETURNED' && plan.supervisorComment && (
-          <p className="text-xs text-muted-foreground">{tr('Your comment: {supervisorComment}', { supervisorComment: plan.supervisorComment })}</p>
+          <div className="text-xs text-muted-foreground">
+            <p className="font-medium text-foreground">{tr('Your comment:')}</p>
+            <RichText value={plan.supervisorComment} />
+          </div>
         )}
         {(!plan || plan.status === 'DRAFT') && (
           <p className="text-xs text-muted-foreground">{tr('Not submitted yet.')}</p>
@@ -383,16 +460,16 @@ function TeamPlanCard({ entry, onChanged }: { entry: TeamEntry; onChanged: () =>
             <Label htmlFor={`c-${plan?.id ?? employee.id}`} className="text-xs">
               {tr('Comment (required when returning)')}
             </Label>
-            <Textarea
+            <RichTextEditor
               id={`c-${plan?.id ?? employee.id}`}
               rows={2}
               value={comment}
-              onChange={(e) => setComment(e.target.value)}
+              onChange={setComment}
               placeholder={tr('e.g. Make goal 2 measurable — add a target number and a deadline.')}
             />
             <div className="flex justify-end gap-2">
               {awaiting && (
-                <Button size="sm" variant="outline" disabled={busy || !comment.trim()} onClick={() => decide('return')}>
+                <Button size="sm" variant="outline" disabled={busy || plainLength(comment) === 0} onClick={() => decide('return')}>
                   <Undo2 className="me-1.5 h-3.5 w-3.5" /> {tr('Return for changes')}
                 </Button>
               )}
@@ -447,7 +524,7 @@ function CheckIns({ plan, canPost, role, onChanged }: { plan: Plan; canPost: boo
           {plan.goals.map((g, i) => (
             <div key={g.id} className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-sm">
-                <span className="font-medium">{tr('Goal {x}.', { x: i + 1 })}</span> {g.description}
+                <span className="font-medium">{tr('Goal {x}.', { x: i + 1 })}</span> {plainSnippet(g.description, 160)}
               </span>
               <div className="flex flex-wrap gap-1">
                 {Object.entries(PROGRESS).map(([k, v]) => (
@@ -464,12 +541,12 @@ function CheckIns({ plan, canPost, role, onChanged }: { plan: Plan; canPost: boo
               </div>
             </div>
           ))}
-          <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tr('What has happened so far? Any support needed?')} />
+          <RichTextEditor rows={2} value={comment} onChange={setComment} placeholder={tr('What has happened so far? Any support needed?')} />
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
               {tr('Cancel')}
             </Button>
-            <Button size="sm" onClick={post} disabled={busy || (!comment.trim() && Object.keys(progress).length === 0)}>
+            <Button size="sm" onClick={post} disabled={busy || (plainLength(comment) === 0 && Object.keys(progress).length === 0)}>
               {tr('Post')}
             </Button>
           </div>
@@ -494,7 +571,7 @@ function CheckIns({ plan, canPost, role, onChanged }: { plan: Plan; canPost: boo
                   ))}
                 </div>
               )}
-              {c.comment && <p className="mt-1">{c.comment}</p>}
+              {c.comment && <RichText value={c.comment} className="mt-1" />}
             </li>
           ))}
         </ol>

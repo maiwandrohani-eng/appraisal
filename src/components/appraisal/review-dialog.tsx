@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
-import { Textarea } from '@/components/ui/textarea'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
+import { RichText } from '@/components/ui/rich-text'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
 import { FORM_SECTIONS, GOAL_OPTIONS, timeSpentLabel } from '@/lib/constants'
@@ -174,7 +175,7 @@ export function ReviewDialog({
               {task.appraisal.employeeSummary && (
                 <div className="rounded-lg border p-3 text-sm">
                   <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Employee summary comment')}</p>
-                  <p>{task.appraisal.employeeSummary}</p>
+                  <RichText value={task.appraisal.employeeSummary} />
                 </div>
               )}
             </div>
@@ -229,11 +230,14 @@ export function ReviewDialog({
                     <div className="mt-4 space-y-3">
                       {task.appraisal.goals.map((g, i) => (
                         <div key={g.id} className="rounded-lg border bg-card p-3">
-                          <p className="text-sm font-medium">
-                            <span className="me-1.5 font-semibold text-muted-foreground">{i + 1}.</span>
-                            {g.description}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">{tr('Measured by: {measurement}', { measurement: g.measurement })}</p>
+                          <div className="flex gap-1.5 text-sm font-medium">
+                            <span className="font-semibold text-muted-foreground">{i + 1}.</span>
+                            <RichText value={g.description} className="min-w-0 flex-1" />
+                          </div>
+                          <div className="mt-1 text-xs text-muted-foreground">
+                            <p className="font-medium text-foreground">{tr('Measured by:')}</p>
+                            <RichText value={g.measurement} />
+                          </div>
                           <div className="mt-2 flex flex-wrap items-center gap-2">
                             <span className="text-xs font-medium text-muted-foreground">{tr('Self:')}</span>
                             <span className="text-xs font-semibold">{GOAL_OPTIONS.find((o) => o.value === g.selfRating)?.label ?? '—'}</span>
@@ -293,10 +297,10 @@ export function ReviewDialog({
                       <Label htmlFor="managerSummary" className="text-sm">
                         {tr('Manager summary comment')}
                       </Label>
-                      <Textarea
+                      <RichTextEditor
                         id="managerSummary"
                         value={managerSummary}
-                        onChange={(e) => setManagerSummary(e.target.value)}
+                        onChange={setManagerSummary}
                         rows={3}
                         placeholder={tr('Summarize the employee’s performance this period.')}
                       />

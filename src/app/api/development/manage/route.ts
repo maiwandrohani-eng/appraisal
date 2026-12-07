@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { plainLength } from '@/lib/rich-text'
 import { db } from '@/lib/db'
 import { getDepartments } from '@/lib/departments'
 import { DEV_CATEGORIES, audienceEmployeeIds, cleanResources, parseResources } from '@/lib/development'
@@ -38,7 +39,7 @@ async function parseBody(body: Record<string, unknown>): Promise<{ ok: true; dat
   const category = String(body.category ?? '')
   const audience = String(body.audience ?? '')
   if (title.length < 3) return { ok: false, error: 'Please give it a title.' }
-  if (description.length < 10) return { ok: false, error: 'Please write the instructions (at least 10 characters).' }
+  if (plainLength(description) < 10) return { ok: false, error: 'Please write the instructions (at least 10 characters).' }
   if (!(DEV_CATEGORIES as readonly string[]).includes(category)) return { ok: false, error: 'Please choose a type.' }
   if (!['ALL', 'DEPARTMENT', 'EMPLOYEES'].includes(audience)) return { ok: false, error: 'Please choose who it is for.' }
   const department = audience === 'DEPARTMENT' ? String(body.department ?? '') : null
@@ -56,7 +57,7 @@ async function parseBody(body: Record<string, unknown>): Promise<{ ok: true; dat
     data: {
       title: title.slice(0, 200),
       category,
-      description: description.slice(0, 5000),
+      description: description.slice(0, 20000),
       resources: cleanResources(body.resources),
       audience,
       department,

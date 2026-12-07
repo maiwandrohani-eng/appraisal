@@ -2,6 +2,10 @@
 
 import { FORM_SECTIONS, goalOptionLabel, sectionScore, type Goal, type Ratings } from '@/lib/constants'
 import { dateLocale, getCurrentLocale, tr } from '@/lib/i18n'
+import { richToHtml } from '@/lib/rich-text'
+
+// Formatted free text (sanitized HTML).
+const rich = (v: string | null | undefined) => `<div class="rt">${richToHtml(v)}</div>`
 
 // Printable appraisal report (Print → "Save as PDF" for the personnel file).
 // Built as a standalone HTML document in a new window so it prints cleanly.
@@ -53,7 +57,7 @@ export function printAppraisal(r: ReportInput) {
   const goals = r.goals
     .map(
       (g, i) =>
-        `<tr><td>${i + 1}. ${esc(g.description)}<div class="muted">${T('Measured by:')} ${esc(g.measurement)}</div></td><td>${esc(
+        `<tr><td><b>${i + 1}.</b> ${rich(g.description)}<div class="muted"><b>${T('Measured by:')}</b> ${rich(g.measurement)}</div></td><td>${esc(
           g.selfRating ? goalOptionLabel(g.selfRating).split('—')[0] : '—'
         )}</td><td>${esc(g.managerRating ? goalOptionLabel(g.managerRating).split('—')[0] : '—')}</td></tr>`
     )
@@ -72,6 +76,7 @@ export function printAppraisal(r: ReportInput) {
   header img { width: 44px; height: 44px; }
   h1 { font-size: 16pt; margin: 0; } h2 { font-size: 12pt; margin: 18px 0 6px; border-bottom: 1px solid #e6dfe8; padding-bottom: 3px; }
   .muted { color: #6b6170; font-size: 9.5pt; }
+  .rt { display: block; } .rt p { margin: 0 0 3px; unicode-bidi: plaintext; } .rt ul, .rt ol { margin: 2px 0 4px; padding-inline-start: 18px; } .rt li { unicode-bidi: plaintext; } td .rt, .muted .rt { display: inline-block; vertical-align: top; width: 100%; }
   table { width: 100%; border-collapse: collapse; font-size: 10pt; }
   th, td { border: 1px solid #e6dfe8; padding: 5px 7px; text-align: start; vertical-align: top; }
   th { background: #f7f2f6; } td.n { text-align: center; }
@@ -93,11 +98,11 @@ ${r.raise ? `<div>${T('Salary raise: proposed {proposed}% · decision {status}',
 <table><tr><th>${T('Section')}</th>${cols.map((c) => `<th>${esc(c.label)}</th>`).join('')}</tr>${sectionRows}</table>
 <h2>${T('Goals and performance objectives')}</h2>
 <table><tr><th>${T('Goal')}</th><th>${T('Self')}</th><th>${T('Manager')}</th></tr>${goals || '<tr><td colspan="3">—</td></tr>'}</table>
-${r.employeeSummary ? `<h2>${T('Employee summary')}</h2><p>${esc(r.employeeSummary)}</p>` : ''}
-${r.managerSummary ? `<h2>${T('Manager summary')}</h2><p>${esc(r.managerSummary)}</p>` : ''}
-${r.discussionHeldAt ? `<h2>${T('Appraisal discussion')} — ${day(r.discussionHeldAt)}</h2><p>${esc(r.discussionNotes)}</p>` : ''}
+${r.employeeSummary ? `<h2>${T('Employee summary')}</h2>${rich(r.employeeSummary)}` : ''}
+${r.managerSummary ? `<h2>${T('Manager summary')}</h2>${rich(r.managerSummary)}` : ''}
+${r.discussionHeldAt ? `<h2>${T('Appraisal discussion')} — ${day(r.discussionHeldAt)}</h2>${rich(r.discussionNotes)}` : ''}
 ${dev ? `<h2>${T('Development plan')}</h2><table><tr><th>${T('Area')}</th><th>${T('Action')}</th><th>${T('Support')}</th><th>${T('By')}</th></tr>${dev}</table>` : ''}
-${r.employeeAcknowledgedAt ? `<h2>${T('Employee response')}</h2><p><b>${esc(tr(RESPONSE[r.employeeResponse ?? ''] ?? '—'))}</b>${r.employeeFinalComment ? ` — ${esc(r.employeeFinalComment)}` : ''}</p>` : ''}
+${r.employeeAcknowledgedAt ? `<h2>${T('Employee response')}</h2><p><b>${esc(tr(RESPONSE[r.employeeResponse ?? ''] ?? '—'))}</b></p>${r.employeeFinalComment ? rich(r.employeeFinalComment) : ''}` : ''}
 <h2>${T('Signatures')}</h2>
 <table>
 <tr><td>${T('Employee')}</td><td>${esc(r.signature ?? '—')}</td><td>${day(r.submittedAt)}</td></tr>

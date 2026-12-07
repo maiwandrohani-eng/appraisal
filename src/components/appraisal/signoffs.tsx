@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { RichTextEditor } from '@/components/ui/rich-text-editor'
+import { RichText } from '@/components/ui/rich-text'
+import { plainLength } from '@/lib/rich-text'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
 import { goalOptionLabel } from '@/lib/constants'
@@ -215,23 +217,23 @@ function DiscussionCard({ item: a, onDone }: { item: Item; onDone: () => void })
         </p>
         {(a.careerGoals || a.developmentNeeds) && (
           <div className="grid gap-2 rounded-lg bg-muted/40 p-3 text-sm sm:grid-cols-2">
-            <p>
+            <div>
               <span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Career goals (employee)')}</span>
-              {a.careerGoals || '—'}
-            </p>
-            <p>
+              {a.careerGoals ? <RichText value={a.careerGoals} /> : '—'}
+            </div>
+            <div>
               <span className="block text-xs font-semibold uppercase text-muted-foreground">{tr('Development needs (employee)')}</span>
-              {a.developmentNeeds || '—'}
-            </p>
+              {a.developmentNeeds ? <RichText value={a.developmentNeeds} /> : '—'}
+            </div>
           </div>
         )}
         <div className="space-y-1.5">
           <Label htmlFor={`notes-${a.id}`}>{tr('Discussion summary *')}</Label>
-          <Textarea
+          <RichTextEditor
             id={`notes-${a.id}`}
             rows={3}
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={setNotes}
             placeholder={tr('Key points discussed, strengths, what to improve, any concerns raised.')}
           />
         </div>
@@ -255,7 +257,7 @@ function DiscussionCard({ item: a, onDone }: { item: Item; onDone: () => void })
           )}
         </div>
         <div className="flex justify-end">
-          <Button disabled={busy || notes.trim().length < 10} onClick={save}>
+          <Button disabled={busy || plainLength(notes) < 10} onClick={save}>
             <CheckCircle2 className="me-1.5 h-4 w-4" /> {tr('Record discussion')}
           </Button>
         </div>
@@ -291,13 +293,13 @@ function NextLevelCard({ item: a, onDone }: { item: Item; onDone: () => void }) 
         <div className="grid gap-3 text-sm md:grid-cols-2">
           <div className="rounded-lg border p-3">
             <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{tr('Discussion summary')}</p>
-            <p>{a.discussionNotes}</p>
+            <RichText value={a.discussionNotes} />
           </div>
           <div className={`rounded-lg border p-3 ${a.employeeResponse && a.employeeResponse !== 'AGREE' ? 'border-amber-300 bg-amber-50' : ''}`}>
             <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">
               {tr('Employee response — {x}', { x: RESPONSE_LABEL[a.employeeResponse ?? ''] ?? '—' })}
             </p>
-            <p>{a.employeeFinalComment || tr('No comment.')}</p>
+            {a.employeeFinalComment ? <RichText value={a.employeeFinalComment} /> : <p>{tr('No comment.')}</p>}
           </div>
         </div>
         <div>
@@ -306,7 +308,7 @@ function NextLevelCard({ item: a, onDone }: { item: Item; onDone: () => void }) 
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`nl-${a.id}`}>{tr('Comment (optional)')}</Label>
-          <Textarea id={`nl-${a.id}`} rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
+          <RichTextEditor id={`nl-${a.id}`} rows={2} value={comment} onChange={setComment} />
         </div>
         <div className="flex justify-end">
           <Button disabled={busy} onClick={approve}>

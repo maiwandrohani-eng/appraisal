@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { plainLength } from '@/lib/rich-text'
 import { db } from '@/lib/db'
 import type { PlannedGoal } from '@/lib/constants'
 import { cycleDTO, parsePlannedGoals } from '@/lib/cycles'
@@ -138,9 +139,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Please add at least one goal before submitting.' }, { status: 400 })
     for (const [i, g] of goals.entries()) {
       if (g.addedBy === 'SUPERVISOR') continue
-      if (g.description.length < 10)
+      if (plainLength(g.description) < 10)
         return NextResponse.json({ error: `Goal ${i + 1}: please describe the goal (at least 10 characters).` }, { status: 400 })
-      if (g.measurement.length < 5)
+      if (plainLength(g.measurement) < 5)
         return NextResponse.json(
           { error: `Goal ${i + 1}: please add criteria for measurement (deadlines, deliverables, results).` },
           { status: 400 }
