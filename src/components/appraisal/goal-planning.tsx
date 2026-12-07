@@ -559,7 +559,7 @@ function CheckIns({ plan, canPost, role, onChanged }: { plan: Plan; canPost: boo
           {plan.checkIns.map((c) => (
             <li key={c.id} className="rounded-lg border p-2.5 text-sm">
               <p className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{c.authorName}</span> ({c.authorRole === 'EMPLOYEE' ? 'employee' : 'supervisor'}) ·{' '}
+                <span className="font-medium text-foreground">{c.authorName}</span> ({c.authorRole === 'EMPLOYEE' ? tr('employee') : tr('supervisor')}) ·{' '}
                 {formatDate(c.createdAt)}
               </p>
               {Object.keys(c.progress).length > 0 && (

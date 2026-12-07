@@ -1460,5 +1460,7 @@
  "Supervisor note:": "ملاحظة المشرف:",
  "Your comment:": "تعليقك:",
  "Goal edited by supervisor": "تعديل هدف من المشرف",
- "Only goals you added can be edited — ask the employee to change their own goals.": "يمكن تعديل الأهداف التي أضفتها أنت فقط — اطلب من الموظف تعديل أهدافه بنفسه."
+ "Only goals you added can be edited — ask the employee to change their own goals.": "يمكن تعديل الأهداف التي أضفتها أنت فقط — اطلب من الموظف تعديل أهدافه بنفسه.",
+ "employee": "الموظف",
+ ", ": "، "
 }

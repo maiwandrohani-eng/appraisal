@@ -11,7 +11,7 @@ import { RichText } from '@/components/ui/rich-text'
 import { plainLength } from '@/lib/rich-text'
 import { useToast } from '@/hooks/use-toast'
 import { api, formatDate } from '@/lib/client'
-import { FORM_SECTIONS, GOAL_STATUS_LABELS, GOAL_OPTIONS, averageRatings, goalOptionLabel } from '@/lib/constants'
+import { FORM_SECTIONS, GOAL_STATUS_LABELS, GOAL_OPTIONS, RELATIONSHIP_LABELS, averageRatings, goalOptionLabel } from '@/lib/constants'
 import type { Goal, PlannedGoal, Ratings, SectionComments } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import {
@@ -236,7 +236,7 @@ export function SelfAssessment({
     if (!me) return
     setSubmitting(true)
     try {
-      const res = await api<{ routedTo: { relationshipLabel: string }[]; notApplicable: string[] }>(
+      const res = await api<{ routedTo: { relationship: string; relationshipLabel: string }[]; notApplicable: string[] }>(
         '/api/appraisals/submit',
         {
           method: 'POST',
@@ -254,7 +254,7 @@ export function SelfAssessment({
       )
       toast({
         title: tr('Self-assessment submitted'),
-        description: tr('Routed to your {map} reviewers. Their identities and feedback stay confidential.', { map: res.routedTo.map((r) => r.relationshipLabel.toLowerCase()).join(', ') }),
+        description: tr('Routed to your {map} reviewers. Their identities and feedback stay confidential.', { map: res.routedTo.map((r) => (RELATIONSHIP_LABELS[r.relationship] ?? r.relationshipLabel).toLowerCase()).join(tr(', ')) }),
       })
       await load()
     } catch (err) {

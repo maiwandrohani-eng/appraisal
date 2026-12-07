@@ -86,7 +86,7 @@ export function trMessage(text: string | null | undefined): string {
 
 // Date and number formatting in the current language (Western digits).
 export function dateLocale(): string {
-  return current === 'ar' ? 'ar-u-nu-latn' : 'en-GB'
+  return current === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB' // Levantine month names, Latin digits
 }
 
 // Fixed label tables defined at module level: each string value is read in the
